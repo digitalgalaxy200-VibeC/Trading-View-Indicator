@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a">
 <title>Trend Alerts — Dashboard</title>
 <style>
   :root {
@@ -27,30 +28,43 @@
     background: var(--bg); color: var(--text);
     font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
   }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .wrap { max-width: 1400px; margin: 0 auto; padding: 20px 24px 48px; }
+  svg { display: block; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 0 24px 48px; }
 
-  /* ── Header ── */
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 18px; }
-  .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  /* ── App bar ── */
+  .appbar {
+    position: sticky; top: 0; z-index: 20; background: rgba(10, 14, 26, .92);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border); margin: 0 -24px 18px; padding: 14px 24px;
+  }
+  .appbar-in { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; gap: 12px 16px; }
+  .brand { min-width: 0; }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
   .brand p { color: var(--muted); font-size: 12.5px; }
-  .head-right { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
   .pill {
     display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
-    border: 1px solid var(--border); background: var(--panel); font-size: 12.5px; color: var(--text2); white-space: nowrap;
+    border: 1px solid var(--border); background: var(--panel); font-size: 12.5px; color: var(--text2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px;
   }
+  .pill > span:last-child { overflow: hidden; text-overflow: ellipsis; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
   .pill.ok .dot { background: var(--bull); box-shadow: 0 0 0 3px var(--bull-bg); }
   .pill.bad { border-color: var(--bear); color: var(--text); }
   .pill.bad .dot { background: var(--bear); }
   .pill.warn .dot { background: var(--warn); }
   .btn {
+    display: inline-flex; align-items: center; gap: 6px;
     padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2);
     color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap;
   }
   .btn:hover { border-color: var(--accent); text-decoration: none; }
+  .btn.on { border-color: var(--accent); color: #a9c8ff; }
+  .btn svg { width: 15px; height: 15px; }
 
   /* ── Problem banner ── */
   .banner {
@@ -65,32 +79,31 @@
 
   /* ── Summary tiles ── */
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
-  .tile { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .tile { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
   .tile .label { color: var(--muted); font-size: 12px; }
   .tile .value { font-size: 26px; font-weight: 700; margin-top: 2px; letter-spacing: -.01em; }
-  .tile .sub { color: var(--text2); font-size: 12px; margin-top: 2px; }
+  .tile .sub { color: var(--text2); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .short { display: none; }
 
   /* ── Sections ── */
-  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 10px; }
+  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 10px; }
   .section-head h2 { font-size: 15px; font-weight: 650; }
   .section-head .hint { color: var(--muted); font-size: 12.5px; }
-  .section-head .right { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; }
   section { margin-bottom: 26px; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
 
-  /* ── Symbol cards ── */
+  /* ── Setup / trade cards ── */
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
   .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px;
-    display: flex; flex-direction: column; gap: 10px; min-height: 150px;
+    background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid #2b4266;
+    border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
   }
-  .card.setup { border-color: #2b4266; background: linear-gradient(180deg, var(--panel2), var(--panel)); }
   .card.near { border-color: var(--warn); }
   .card.intrade { border-color: var(--accent); }
-  .card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .card-top { display: flex; align-items: center; gap: 8px; }
   .sym { font-weight: 700; font-size: 15px; white-space: nowrap; }
   .sym a { color: var(--text); }
-  .price { margin-left: auto; font-weight: 600; font-size: 15px; }
+  .price { margin-left: auto; font-weight: 600; font-size: 15px; white-space: nowrap; }
   .badge {
     display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11.5px;
     font-weight: 600; background: rgba(148,163,184,.12); color: var(--text2); white-space: nowrap;
@@ -99,10 +112,9 @@
   .badge.bear { background: var(--bear-bg); color: var(--bear); }
   .badge.blue { background: rgba(59,130,246,.14); color: #7fb0ff; }
   .badge.warn { background: var(--warn-bg); color: var(--warn); }
-  .stage { color: var(--text2); font-size: 13px; }
-  .stage b { color: var(--text); font-weight: 600; }
+  .stage { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text2); font-size: 13px; }
 
-  .bar { position: relative; height: 8px; border-radius: 4px; background: rgba(148,163,184,.14); margin: 4px 0 2px; }
+  .bar { position: relative; height: 8px; border-radius: 4px; background: rgba(148,163,184,.14); margin: 2px 0; }
   .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); }
   .bar .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--warn); border-radius: 1px; }
   .bar-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; }
@@ -114,20 +126,41 @@
   .lv.entry .v { color: var(--warn); }
   .lv.stop .v { color: var(--bear); }
   .lv.tgt .v { color: var(--bull); }
-  .foot { display: flex; gap: 10px; color: var(--muted); font-size: 11.5px; margin-top: auto; }
+  .foot { display: flex; gap: 10px; color: var(--muted); font-size: 11.5px; }
   .foot .r { margin-left: auto; }
+  .none-card {
+    border: 1px dashed var(--border); border-radius: var(--radius); padding: 18px 16px;
+    color: var(--muted); font-size: 13px; text-align: center;
+  }
+
+  /* ── Watching list ── */
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+  .rows { list-style: none; }
+  .row {
+    display: grid; grid-template-columns: 110px 130px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    padding: 11px 16px; border-top: 1px solid var(--border); color: var(--text);
+  }
+  .rows li:first-child .row { border-top: 0; }
+  .row:hover { background: rgba(255,255,255,.025); text-decoration: none; }
+  .row .sym { font-size: 14px; }
+  .row .lvls { color: var(--text2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .lvls i { font-style: normal; color: var(--muted); }
+  .row .price { font-size: 14px; text-align: right; }
+  .tr { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted); }
+  .tr.bull { color: var(--bull); } .tr.bear { color: var(--bear); }
 
   /* ── Side panels ── */
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex-basis: 100%; }
+  .chips::-webkit-scrollbar { display: none; }
   .chip {
-    padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent;
-    color: var(--text2); font: inherit; font-size: 12px; cursor: pointer;
+    padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border); background: transparent;
+    color: var(--text2); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; flex: none;
   }
   .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .feed { list-style: none; max-height: 640px; overflow: auto; }
   .feed li { display: flex; gap: 10px; padding: 11px 14px; border-top: 1px solid var(--border); }
   .feed li:first-child { border-top: 0; }
+  .feed li > div { min-width: 0; }
   .ico {
     width: 26px; height: 26px; border-radius: 7px; flex: none; display: grid; place-items: center;
     font-size: 13px; font-weight: 700; background: rgba(148,163,184,.12); color: var(--text2);
@@ -136,7 +169,7 @@
   .ico.entry { background: var(--warn-bg); color: var(--warn); }
   .ico.win { background: var(--bull-bg); color: var(--bull); }
   .ico.loss { background: var(--bear-bg); color: var(--bear); }
-  .feed .t1 { font-size: 13px; }
+  .feed .t1 { font-size: 13px; overflow-wrap: anywhere; }
   .feed .t1 b { font-weight: 650; }
   .feed .t2 { color: var(--muted); font-size: 11.5px; }
   .empty { color: var(--muted); padding: 22px 16px; text-align: center; font-size: 13px; }
@@ -145,7 +178,7 @@
   .stats > div { padding: 14px 16px; }
   .stats > div + div { border-left: 1px solid var(--border); }
   .stats h3 { font-size: 12.5px; color: var(--text2); font-weight: 600; margin-bottom: 8px; }
-  .kv { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+  .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 3px 0; }
   .kv span:first-child { color: var(--muted); }
   .kv .pos { color: var(--bull); } .kv .neg { color: var(--bear); }
   .note { color: var(--muted); font-size: 11.5px; padding: 10px 16px; border-top: 1px solid var(--border); }
@@ -157,31 +190,94 @@
   .res { font-weight: 600; }
   .res.win { color: var(--bull); } .res.loss { color: var(--bear); } .res.open { color: var(--text2); }
   .scroll { overflow-x: auto; }
+  .tlist { display: none; list-style: none; }
+  .tlist li { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .tlist li:first-child { border-top: 0; }
+  .tlist .l1 { display: flex; align-items: center; gap: 8px; }
+  .tlist .l1 .rs { margin-left: auto; display: flex; gap: 10px; font-size: 12.5px; }
+  .tlist .l2 { color: var(--muted); font-size: 12px; margin-top: 3px; }
 
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 10px; }
+  footer p + p { margin-top: 4px; }
+
+  /* ── Bottom tab bar (phones only) ── */
+  .tabbar { display: none; }
 
   @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
   @media (max-width: 720px) {
-    .wrap { padding: 14px 12px 40px; }
-    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .head-right { margin-left: 0; }
+    body { font-size: 14px; }
+    .wrap { padding: 0 14px calc(84px + env(safe-area-inset-bottom)); }
+    .appbar { margin: 0 -14px 14px; padding: 12px 14px; }
+    .brand h1 { font-size: 17px; }
+    .brand p, .settings-pill, .btn .lbl { display: none; }
+    .btn { padding: 7px 9px; }
+    .pill { max-width: 150px; padding: 6px 10px; }
+
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+    .tile { padding: 11px 12px; }
+    .tile .value { font-size: 21px; }
+    .tile .sub { font-size: 11.5px; }
+    .long { display: none; } .short { display: inline; }
+
+    .section-head h2 { font-size: 16px; }
+    .cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+
+    .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "sym price" "lvls tr"; gap: 2px 10px; padding: 11px 14px; }
+    .row .sym { grid-area: sym; }
+    .row .tr { grid-area: tr; text-align: right; }
+    .row .lvls { grid-area: lvls; font-size: 12px; }
+    .row .price { grid-area: price; }
+
+    .scroll table { display: none; }
+    .tlist { display: block; }
+    .feed { max-height: none; }
+
+    /* One tab at a time */
+    body:not([data-tab="markets"]) [data-tab="markets"],
+    body:not([data-tab="activity"]) [data-tab="activity"],
+    body:not([data-tab="results"]) [data-tab="results"] { display: none; }
+
+    .tabbar {
+      display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: rgba(13, 18, 32, .96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    }
+    .tab {
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0;
+      background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .tab svg { width: 22px; height: 22px; }
+    .tab.on { color: var(--text); }
+    .tab.on svg { color: var(--accent); }
+    .tab .count {
+      position: absolute; top: 2px; left: calc(50% + 8px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px;
+      background: var(--warn); color: #111; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center;
+    }
   }
 </style>
 </head>
-<body>
+<body data-tab="markets">
 <div class="wrap">
-  <div style="background:#f59e0b;color:#111;font-weight:800;text-align:center;padding:8px;border-radius:8px;margin-bottom:14px;font-size:18px">TEST</div>
 
-  <header>
-    <div class="brand">
-      <h1><span id="tf-title">15m</span> Trend Alerts</h1>
-      <p>Alerts only. Nothing is ever ordered. Check for a demand/supply zone near the entry before you trade.</p>
-    </div>
-    <div class="head-right">
-      <span class="pill" id="feed-pill"><span class="dot"></span><span id="feed-text">Connecting…</span></span>
-      <span class="pill" id="settings-pill">—</span>
-      <button class="btn" id="notify-btn" type="button">Browser alerts: off</button>
-      <a class="btn" href="/ai">AI assistant</a>
+  <header class="appbar">
+    <div class="appbar-in">
+      <div class="brand">
+        <h1><span id="tf-title">15m</span> Trend Alerts</h1>
+        <p>Alerts only. Nothing is ever ordered. Check for a demand/supply zone near the entry before you trade.</p>
+      </div>
+      <div class="head-right">
+        <span class="pill" id="feed-pill"><span class="dot"></span><span id="feed-text">Connecting…</span></span>
+        <span class="pill settings-pill" id="settings-pill">—</span>
+        <button class="btn" id="notify-btn" type="button" title="Browser alerts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="lbl" id="notify-lbl">Browser alerts: off</span>
+        </button>
+        <a class="btn" href="/ai" title="AI assistant">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="lbl">AI assistant</span>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -189,39 +285,48 @@
     <div><b id="banner-title"></b><p id="banner-text"></p></div>
   </div>
 
-  <div class="tiles">
-    <div class="tile"><div class="label">Setups waiting for entry</div><div class="value" id="t-waiting">—</div><div class="sub" id="t-waiting-sub">&nbsp;</div></div>
-    <div class="tile"><div class="label">Paper trades open</div><div class="value" id="t-open">—</div><div class="sub" id="t-open-sub">&nbsp;</div></div>
-    <div class="tile"><div class="label">Paper result at 2:1</div><div class="value" id="t-r2">—</div><div class="sub" id="t-r2-sub">&nbsp;</div></div>
+  <div class="tiles" data-tab="markets">
+    <div class="tile"><div class="label"><span class="long">Setups waiting for entry</span><span class="short">Setups waiting</span></div><div class="value" id="t-waiting">—</div><div class="sub" id="t-waiting-sub">&nbsp;</div></div>
+    <div class="tile"><div class="label"><span class="long">Paper trades open</span><span class="short">Trades open</span></div><div class="value" id="t-open">—</div><div class="sub" id="t-open-sub">&nbsp;</div></div>
+    <div class="tile"><div class="label"><span class="long">Paper result at 2:1</span><span class="short">Result at 2:1</span></div><div class="value" id="t-r2">—</div><div class="sub" id="t-r2-sub">&nbsp;</div></div>
     <div class="tile"><div class="label">Emails sent today</div><div class="value" id="t-emails">—</div><div class="sub" id="t-emails-sub">&nbsp;</div></div>
   </div>
 
   <div class="layout">
     <div>
-      <section>
+      <section data-tab="markets">
         <div class="section-head">
-          <h2>Symbols</h2>
-          <span class="hint" id="sym-hint">Closest to entry first</span>
+          <h2>Setups &amp; trades</h2>
+          <span class="hint">Closest to entry first</span>
         </div>
-        <div class="cards" id="cards"><div class="empty">Loading…</div></div>
+        <div class="cards" id="cards"><div class="none-card">Loading…</div></div>
       </section>
 
-      <section>
+      <section data-tab="markets">
+        <div class="section-head">
+          <h2>Watching</h2>
+          <span class="hint" id="watch-hint">A setup starts when a candle closes beyond these levels</span>
+        </div>
+        <div class="panel"><ul class="rows" id="rows"></ul></div>
+      </section>
+
+      <section data-tab="results">
         <div class="section-head">
           <h2>Paper trades</h2>
-          <span class="hint">What would have happened. Settled on live prices with spread.</span>
+          <span class="hint">What would have happened, settled on live prices with spread</span>
         </div>
         <div class="panel scroll">
           <table>
             <thead><tr><th>Entry time</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Stop</th><th>1:1</th><th>2:1</th><th>1:1 result</th><th>2:1 result</th></tr></thead>
             <tbody id="trades"></tbody>
           </table>
+          <ul class="tlist" id="tlist"></ul>
         </div>
       </section>
     </div>
 
     <aside>
-      <section>
+      <section data-tab="results">
         <div class="section-head"><h2>Paper results</h2></div>
         <div class="panel">
           <div class="stats">
@@ -232,10 +337,10 @@
         </div>
       </section>
 
-      <section>
+      <section data-tab="activity">
         <div class="section-head">
           <h2>Activity</h2>
-          <div class="right chips" id="filters">
+          <div class="chips" id="filters">
             <button class="chip on" data-f="all" type="button">All</button>
             <button class="chip" data-f="ready" type="button">Get ready</button>
             <button class="chip" data-f="entry" type="button">Entries</button>
@@ -246,15 +351,33 @@
         <div class="panel"><ul class="feed" id="feed"></ul></div>
       </section>
 
-      <section>
+      <section data-tab="activity">
         <div class="section-head"><h2>Emails</h2><span class="hint">Last 20</span></div>
         <div class="panel"><ul class="feed" id="emails"></ul></div>
       </section>
     </aside>
   </div>
 
-  <footer id="footer">—</footer>
+  <footer>
+    <p id="footer-settings"></p>
+    <p id="footer">—</p>
+  </footer>
 </div>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab on" data-t="markets" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+    Markets<span class="count" id="tab-count" hidden></span>
+  </button>
+  <button class="tab" data-t="activity" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    Activity
+  </button>
+  <button class="tab" data-t="results" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+    Results
+  </button>
+</nav>
 
 <script>
 const TV_MAP = {
@@ -271,7 +394,7 @@ const $ = id => document.getElementById(id);
 
 function px(n) {
   if (n === null || n === undefined || !isFinite(n)) return '—';
-  const a = Math.abs(n), d = a >= 10000 ? 2 : a >= 100 ? 2 : a >= 10 ? 3 : 4;
+  const a = Math.abs(n), d = a >= 100 ? 2 : a >= 10 ? 3 : 4;
   return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 const r = (n, plus = true) => (n === null || n === undefined || !isFinite(n)) ? '—' : (plus && n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2) + 'R';
@@ -293,36 +416,40 @@ function trendBadge(t) {
   if (t === 'bearish') return '<span class="badge bear">▼ Downtrend</span>';
   return '<span class="badge">◆ No clear trend</span>';
 }
+function trendText(t) {
+  if (t === 'bullish') return '<span class="tr bull">▲ Uptrend</span>';
+  if (t === 'bearish') return '<span class="tr bear">▼ Downtrend</span>';
+  return '<span class="tr">No clear trend</span>';
+}
+const isStale = s => s.priceTime && now() - s.priceTime > 90000;
+const priceHtml = s => `<span class="price" title="${isStale(s) ? 'No new price for over 90 seconds' : 'Live price'}" style="${isStale(s) ? 'color:var(--muted)' : ''}">${px(s.price)}</span>`;
 
-// ── Symbol card ──
+// ── Card for a symbol with a setup or an open paper trade ──
 function card(s, settings) {
   const su = s.setup;
   const trade = s.openTrades[0];
   const entryPct = settings.entryRetracePct;
   let cls = 'card', body = '';
 
-  if (!s.ready) {
-    body = `<div class="stage">Loading price history…</div>`;
-  } else if (trade) {
+  if (trade) {
     cls += ' intrade';
     const st = k => trade[k] === 'open' ? 'open' : trade[k] === 'win' ? 'hit' : 'stopped';
     body = `
-      <div class="stage"><span class="badge blue">${side(trade.direction)} · paper trade open</span> since ${esc(clock(trade.entryTime))}</div>
+      <div class="stage"><span class="badge blue">${side(trade.direction)} · paper trade open</span><span>since ${esc(clock(trade.entryTime))}</span></div>
       <div class="levels">
         <div class="lv entry"><div class="k">Entry</div><div class="v">${px(trade.entry)}</div></div>
         <div class="lv stop"><div class="k">Stop</div><div class="v">${px(trade.stop)}</div></div>
         <div class="lv tgt"><div class="k">1:1 · ${st('result1')}</div><div class="v">${px(trade.target1)}</div></div>
         <div class="lv tgt"><div class="k">2:1 · ${st('result2')}</div><div class="v">${px(trade.target2)}</div></div>
       </div>`;
-  } else if (su) {
-    cls += ' setup';
+  } else {
     const pb = s.pullbackPct === null ? null : Math.max(0, s.pullbackPct);
     const near = pb !== null && pb >= entryPct * 0.8;
     if (near) cls += ' near';
     const fill = pb === null ? 0 : Math.min(100, pb);
     body = `
       <div class="stage"><span class="badge ${su.direction === 'bullish' ? 'bull' : 'bear'}">${side(su.direction)} setup</span>
-        ${near ? '<span class="badge warn">Near entry</span>' : ''} <b>Waiting for ${entryPct}% pullback</b></div>
+        ${near ? '<span class="badge warn">Near entry</span>' : ''}<span>Waiting for ${entryPct}% pullback</span></div>
       <div>
         <div class="bar" title="How far price has pulled back from the ${su.direction === 'bullish' ? 'high' : 'low'}">
           <div class="fill" style="width:${fill}%"></div><div class="mark" style="left:calc(${entryPct}% - 1px)"></div>
@@ -336,27 +463,33 @@ function card(s, settings) {
         <div class="lv tgt"><div class="k">2:1</div><div class="v">${px(su.target2)}</div></div>
       </div>
       <div class="foot"><span>Move ${px(su.start)} → ${px(su.extreme)}</span><span class="r">Break ${esc(ago(su.breakTime + TF_MS))}</span></div>`;
-  } else {
-    body = `
-      <div class="stage">Watching for a ${TF} close above <b>${px(s.lastSwingHigh)}</b> or below <b>${px(s.lastSwingLow)}</b></div>`;
   }
 
-  const stale = s.priceTime && now() - s.priceTime > 90000;
   return `<div class="${cls}">
     <div class="card-top">
       <span class="sym"><a href="${tvUrl(s.symbol)}" target="_blank" rel="noopener" title="Open ${TF} chart on TradingView">${esc(s.symbol)} ↗</a></span>
       ${trendBadge(s.trend)}
-      <span class="price" title="${stale ? 'No new price for over 90 seconds' : 'Live price'}" style="${stale ? 'color:var(--muted)' : ''}">${px(s.price)}</span>
+      ${priceHtml(s)}
     </div>
     ${body}
-    ${su || trade ? '' : `<div class="foot"><span>${s.candles} candles loaded</span><span class="r">Last candle ${esc(s.lastCandleTime ? clock(s.lastCandleTime + TF_MS) : '—')}</span></div>`}
   </div>`;
+}
+
+// ── Row for a symbol that is only being watched ──
+function row(s) {
+  const lv = !s.ready ? 'Loading price history…'
+    : `<i>Above</i> ${px(s.lastSwingHigh)} <i>· Below</i> ${px(s.lastSwingLow)}`;
+  return `<li><a class="row" href="${tvUrl(s.symbol)}" target="_blank" rel="noopener" title="Open ${TF} chart on TradingView">
+    <span class="sym">${esc(s.symbol)}</span>
+    ${s.ready ? trendText(s.trend) : '<span class="tr">—</span>'}
+    <span class="lvls">${lv}</span>
+    ${priceHtml(s)}
+  </a></li>`;
 }
 
 function sortKey(s) {
   if (s.openTrades.length) return 0;
-  if (s.setup) return 1 + (100 - Math.min(100, Math.max(0, s.pullbackPct ?? 0))) / 1000;
-  return 2;
+  return 1 + (100 - Math.min(100, Math.max(0, s.pullbackPct ?? 0))) / 1000;
 }
 
 // ── Paper results ──
@@ -396,25 +529,37 @@ $('filters').addEventListener('click', e => {
   renderFeed();
 });
 
+// ── Phone tabs ──
+function setTab(t) {
+  document.body.dataset.tab = t;
+  document.querySelectorAll('#tabbar .tab').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  try { localStorage.setItem('tab', t); } catch (e) {}
+}
+$('tabbar').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  setTab(b.dataset.t); window.scrollTo(0, 0);
+});
+try { const t = localStorage.getItem('tab'); if (t === 'markets' || t === 'activity' || t === 'results') setTab(t); } catch (e) {}
+
 // ── Feed health ──
 function health(d) {
   const f = d.feed, syms = d.symbols;
   const age = f.lastMessageAt ? now() - f.lastMessageAt : null;
   const loaded = syms.filter(s => s.ready).length;
   const upFor = now() - d.startedAt;
-  if (!f.connected && upFor > 20000) return { level: 'bad', pill: 'Not connected to Deriv',
+  if (!f.connected && upFor > 20000) return { level: 'bad', pill: 'Not connected',
     title: 'No connection to Deriv, so no alerts can be sent.',
     text: (f.lastError ? `Last error: <code>${esc(f.lastError)}</code>. ` : '') + 'If you set <code>DERIV_WS_URL</code> in your hosting settings, delete it so the built-in address is used, then redeploy.' };
-  if (f.connected && loaded === 0 && upFor > 30000) return { level: 'bad', pill: 'Connected, no price history',
+  if (f.connected && loaded === 0 && upFor > 30000) return { level: 'bad', pill: 'No price history',
     title: 'Connected to Deriv, but no price history has arrived.',
     text: (f.lastError ? `Deriv says: <code>${esc(f.lastError)}</code>. ` : '') + 'Check that the names in <code>SYMBOLS</code> are valid Deriv symbols, such as R_75.' };
-  if (age !== null && age > 90000) return { level: 'bad', pill: 'No prices for ' + ago(f.lastMessageAt).replace(' ago', ''),
+  if (age !== null && age > 90000) return { level: 'bad', pill: 'Prices stopped',
     title: 'Prices have stopped arriving.', text: 'The app reconnects by itself. If this stays for more than a few minutes, check the hosting logs.' };
   if (loaded < syms.length && upFor > 60000) return { level: 'warn', pill: `Live · ${loaded}/${syms.length} loaded`,
     title: `${syms.length - loaded} symbol(s) have no price history yet.`,
     text: (f.lastError ? `Deriv says: <code>${esc(f.lastError)}</code>. ` : '') + 'Deriv may be limiting requests. The app retries when it reconnects.' };
   if (!f.connected) return { level: 'warn', pill: 'Connecting…' };
-  return { level: 'ok', pill: 'Live · last price ' + ago(f.lastMessageAt) };
+  return { level: 'ok', pill: 'Live' };
 }
 
 // ── Render ──
@@ -428,44 +573,62 @@ function render(d) {
   const h = health(d);
   $('feed-pill').className = 'pill ' + h.level;
   $('feed-text').textContent = h.pill;
+  $('feed-pill').title = h.level === 'ok' ? 'Connected to Deriv · last price ' + ago(d.feed.lastMessageAt) : (h.title || '');
   const ban = $('banner');
   ban.className = 'banner' + (h.title ? ' show' : '') + (h.level === 'warn' ? ' warn' : '');
   $('banner-title').textContent = h.title || '';
   $('banner-text').innerHTML = h.text || '';
 
-  $('settings-pill').textContent = `Swing ${st.swingSize} · Entry ${st.entryRetracePct}% · Spread ${st.spreadPct}%`;
+  const settingsText = `Swing ${st.swingSize} · Entry ${st.entryRetracePct}% · Spread ${st.spreadPct}%`;
+  $('settings-pill').textContent = settingsText;
   $('settings-pill').title = `Swing size ${st.swingSize} candles each side · entry at ${st.entryRetracePct}% pullback · stop ${st.stopBufferPct}% of the move beyond the start · spread ${st.spreadPct}% of price`;
+  $('footer-settings').textContent = `${TF} · ${settingsText} · Alerts only, nothing is ever ordered`;
 
+  const active = d.symbols.filter(s => s.ready && (s.setup || s.openTrades.length));
+  const watching = d.symbols.filter(s => !active.includes(s));
   const waiting = d.symbols.filter(s => s.setup && !s.openTrades.length);
   const near = waiting.filter(s => (s.pullbackPct ?? 0) >= st.entryRetracePct * 0.8);
   $('t-waiting').textContent = waiting.length;
-  $('t-waiting-sub').textContent = near.length ? `${near.length} near entry: ${near.map(s => s.symbol).join(', ')}` : `of ${d.symbols.length} symbols watched`;
+  $('t-waiting-sub').textContent = near.length ? `${near.length} near entry` : `of ${d.symbols.length} watched`;
   const openN = d.symbols.reduce((n, s) => n + s.openTrades.length, 0);
   $('t-open').textContent = openN;
   $('t-open-sub').textContent = openN ? d.symbols.filter(s => s.openTrades.length).map(s => s.symbol).join(', ') : 'none right now';
   const s2 = d.paper.stats2;
   $('t-r2').textContent = s2.trades ? r(s2.totalR) : '—';
   $('t-r2').style.color = !s2.trades ? '' : s2.totalR > 0 ? 'var(--bull)' : s2.totalR < 0 ? 'var(--bear)' : '';
-  $('t-r2-sub').textContent = s2.trades ? `${s2.trades} trades · ${(s2.winRate * 100).toFixed(0)}% wins · ${r(s2.avgR)} each` : 'no closed trades yet';
+  $('t-r2-sub').textContent = s2.trades ? `${s2.trades} trades · ${(s2.winRate * 100).toFixed(0)}% wins` : 'no closed trades yet';
   const today = new Date(now()); today.setHours(0, 0, 0, 0);
   const todays = d.emails.filter(e => e.sent_at >= today.getTime());
   $('t-emails').textContent = todays.filter(e => e.status === 'sent').length;
   const failed = todays.filter(e => e.status !== 'sent').length;
   $('t-emails-sub').innerHTML = failed ? `<span style="color:var(--bear)">${failed} failed to send</span>` : (d.emails[0] ? 'last ' + esc(ago(d.emails[0].sent_at)) : 'none yet');
 
-  const syms = [...d.symbols].sort((a, b) => sortKey(a) - sortKey(b) || a.symbol.localeCompare(b.symbol));
-  $('cards').innerHTML = syms.length ? syms.map(s => card(s, st)).join('') : '<div class="empty">No symbols configured.</div>';
-  $('sym-hint').textContent = `${d.symbols.length} watched on ${TF} · open trades and setups closest to entry first`;
+  const count = $('tab-count');
+  count.hidden = !active.length; count.textContent = active.length;
+
+  const sorted = [...active].sort((a, b) => sortKey(a) - sortKey(b) || a.symbol.localeCompare(b.symbol));
+  $('cards').innerHTML = sorted.length ? sorted.map(s => card(s, st)).join('')
+    : `<div class="none-card">No setups right now. You'll get a “1/2 Get ready” email when one starts.</div>`;
+  const order = { bullish: 0, bearish: 1 };
+  const w = [...watching].sort((a, b) => (order[a.trend] ?? 2) - (order[b.trend] ?? 2) || a.symbol.localeCompare(b.symbol));
+  $('rows').innerHTML = w.length ? w.map(row).join('') : '<li class="empty">Every symbol has a setup or trade.</li>';
+  $('watch-hint').textContent = `${w.length} of ${d.symbols.length} · a setup starts when a ${TF} candle closes above or below these levels`;
 
   $('stats1').innerHTML = statBlock('Target 1:1', d.paper.stats1);
   $('stats2').innerHTML = statBlock('Target 2:1', d.paper.stats2);
 
   const res = v => `<span class="res ${v}">${v === 'win' ? 'Win' : v === 'loss' ? 'Loss' : 'Open'}</span>`;
+  const none = 'No paper trades yet. One is added each time an entry is reached.';
   $('trades').innerHTML = d.paper.trades.length ? d.paper.trades.map(t => `<tr>
       <td>${esc(clock(t.entry_time))}</td><td><b>${esc(t.symbol)}</b></td><td>${side(t.direction)}</td>
       <td>${px(t.entry)}</td><td>${px(t.stop)}</td><td>${px(t.target1)}</td><td>${px(t.target2)}</td>
       <td>${res(t.result1)}</td><td>${res(t.result2)}</td></tr>`).join('')
-    : '<tr><td colspan="9" class="empty">No paper trades yet. One is added each time an entry is reached.</td></tr>';
+    : `<tr><td colspan="9" class="empty">${none}</td></tr>`;
+  $('tlist').innerHTML = d.paper.trades.length ? d.paper.trades.map(t => `<li>
+      <div class="l1"><b>${esc(t.symbol)}</b><span class="badge ${t.direction === 'bullish' ? 'bull' : 'bear'}">${side(t.direction)}</span>
+        <span class="rs"><span>1:1 ${res(t.result1)}</span><span>2:1 ${res(t.result2)}</span></span></div>
+      <div class="l2">${esc(clock(t.entry_time))} · Entry ${px(t.entry)} · Stop ${px(t.stop)}</div></li>`).join('')
+    : `<li class="empty">${none}</li>`;
 
   renderFeed();
 
@@ -474,7 +637,7 @@ function render(d) {
       <div><div class="t1">${esc(e.ai_summary)}</div><div class="t2">${esc(clock(e.sent_at))} · ${e.status === 'sent' ? 'sent' : 'failed to send'}</div></div></li>`).join('')
     : '<li class="empty">No emails yet.</li>';
 
-  $('footer').textContent = `Updated ${new Date().toLocaleTimeString()} · app running since ${clock(d.startedAt)} · refreshes every 10 seconds`;
+  $('footer').textContent = `Updated ${new Date().toLocaleTimeString()} · running since ${clock(d.startedAt)} · refreshes every 10 seconds`;
   notifyNew(d.activity);
 }
 
@@ -489,9 +652,12 @@ function notifyNew(activity) {
   lastSeenId = maxId;
 }
 function updateNotifyBtn() {
-  const b = $('notify-btn');
-  if (!('Notification' in window)) { b.textContent = 'Browser alerts: not supported'; b.disabled = true; return; }
-  b.textContent = Notification.permission === 'granted' ? 'Browser alerts: on' : Notification.permission === 'denied' ? 'Browser alerts: blocked' : 'Turn on browser alerts';
+  const b = $('notify-btn'), l = $('notify-lbl');
+  if (!('Notification' in window)) { l.textContent = 'Browser alerts: not supported'; b.title = l.textContent; b.disabled = true; return; }
+  const p = Notification.permission;
+  l.textContent = p === 'granted' ? 'Browser alerts: on' : p === 'denied' ? 'Browser alerts: blocked' : 'Turn on browser alerts';
+  b.title = l.textContent;
+  b.classList.toggle('on', p === 'granted');
 }
 $('notify-btn').addEventListener('click', () => { if ('Notification' in window) Notification.requestPermission().then(updateNotifyBtn); });
 updateNotifyBtn();
@@ -503,7 +669,7 @@ async function load() {
     render(await res.json());
   } catch (e) {
     $('feed-pill').className = 'pill bad';
-    $('feed-text').textContent = 'Dashboard can’t reach the app';
+    $('feed-text').textContent = 'Can’t reach the app';
   }
 }
 load();
