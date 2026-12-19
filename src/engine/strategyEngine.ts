@@ -259,7 +259,7 @@ export function onCandleClose(state: StrategyState, c: Candle, p: StrategyParams
     if (bull ? c.close < su.startPrice : c.close > su.startPrice) {
       actions.push({
         kind: 'SETUP_CANCELLED', setup: { ...su }, time: c.time,
-        reason: `A 15m candle closed ${bull ? 'below' : 'above'} the starting ${bull ? 'low' : 'high'} before entry`,
+        reason: `A candle closed ${bull ? 'below' : 'above'} the starting ${bull ? 'low' : 'high'} before entry`,
       });
       state.setup = null;
     }

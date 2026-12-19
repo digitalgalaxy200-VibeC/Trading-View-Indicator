@@ -61,6 +61,7 @@ two are required:
 | `RESEND_API_KEY` | required | Resend key for sending email |
 | `NOTIFICATION_EMAIL` | required | Where alerts go |
 | `SYMBOLS` | `R_75` | Deriv symbols to watch |
+| `TIMEFRAME` | `15m` | Candle timeframe for the whole strategy: `15m` or `5m` |
 | `PIVOT_LENGTH` | `5` | Swing size (candles each side) |
 | `ENTRY_RETRACE_PCT` | `70` | Entry pullback % |
 | `STOP_BUFFER_PCT` | `2` | Stop distance beyond the start, % of the move |
@@ -103,6 +104,7 @@ npm run backtest -- --months 12 --split 0.7 --spread 0.025 --refresh
 
 - Downloads 15m candles from Deriv (cached in `data/backtest/`, not in git; `--refresh` downloads again).
 - Tests swing sizes 3, 5, 10 and 20, with 1:1 and 2:1 targets.
+- `--tf 5m` runs the same test on 5-minute candles (default 15m).
 - Picks the best setting on the older 70% of the data, then checks it once on the newer 30%.
 - Writes an HTML report with every trade to `data/backtest/report-R_75.html`.
 

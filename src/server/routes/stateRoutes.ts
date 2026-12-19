@@ -210,7 +210,7 @@ stateRoutes.get('/overview', (_req: Request, res: Response) => {
       startedAt,
       feed: getFeedStatus(),
       settings: {
-        symbols: config.symbols, swingSize: config.pivotLength, entryRetracePct: config.entryRetracePct,
+        symbols: config.symbols, timeframe: config.timeframe, swingSize: config.pivotLength, entryRetracePct: config.entryRetracePct,
         stopBufferPct: config.stopBufferPct, spreadPct: config.spreadPct,
       },
       symbols,

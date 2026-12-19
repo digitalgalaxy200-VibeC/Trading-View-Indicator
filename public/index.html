@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>15m Trend Alerts — Dashboard</title>
+<title>Trend Alerts — Dashboard</title>
 <style>
   :root {
     --bg: #0a0e1a;
@@ -174,7 +174,7 @@
 
   <header>
     <div class="brand">
-      <h1>15m Trend Alerts</h1>
+      <h1><span id="tf-title">15m</span> Trend Alerts</h1>
       <p>Alerts only. Nothing is ever ordered. Check for a demand/supply zone near the entry before you trade.</p>
     </div>
     <div class="head-right">
@@ -264,7 +264,8 @@ const TV_MAP = {
   '1HZ30V': 'DERIV:VOLATILITY_30_1S_INDEX', '1HZ25V': 'DERIV:VOLATILITY_25_1S_INDEX', '1HZ15V': 'DERIV:VOLATILITY_15_1S_INDEX',
   '1HZ10V': 'DERIV:VOLATILITY_10_1S_INDEX',
 };
-const tvUrl = s => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(TV_MAP[s] || s) + '&interval=15';
+let TF = '15m', TF_MS = 900000;
+const tvUrl = s => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(TV_MAP[s] || s) + '&interval=' + parseInt(TF, 10);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 
@@ -334,21 +335,21 @@ function card(s, settings) {
         <div class="lv tgt"><div class="k">1:1</div><div class="v">${px(su.target1)}</div></div>
         <div class="lv tgt"><div class="k">2:1</div><div class="v">${px(su.target2)}</div></div>
       </div>
-      <div class="foot"><span>Move ${px(su.start)} → ${px(su.extreme)}</span><span class="r">Break ${esc(ago(su.breakTime + 900000))}</span></div>`;
+      <div class="foot"><span>Move ${px(su.start)} → ${px(su.extreme)}</span><span class="r">Break ${esc(ago(su.breakTime + TF_MS))}</span></div>`;
   } else {
     body = `
-      <div class="stage">Watching for a 15m close above <b>${px(s.lastSwingHigh)}</b> or below <b>${px(s.lastSwingLow)}</b></div>`;
+      <div class="stage">Watching for a ${TF} close above <b>${px(s.lastSwingHigh)}</b> or below <b>${px(s.lastSwingLow)}</b></div>`;
   }
 
   const stale = s.priceTime && now() - s.priceTime > 90000;
   return `<div class="${cls}">
     <div class="card-top">
-      <span class="sym"><a href="${tvUrl(s.symbol)}" target="_blank" rel="noopener" title="Open 15m chart on TradingView">${esc(s.symbol)} ↗</a></span>
+      <span class="sym"><a href="${tvUrl(s.symbol)}" target="_blank" rel="noopener" title="Open ${TF} chart on TradingView">${esc(s.symbol)} ↗</a></span>
       ${trendBadge(s.trend)}
       <span class="price" title="${stale ? 'No new price for over 90 seconds' : 'Live price'}" style="${stale ? 'color:var(--muted)' : ''}">${px(s.price)}</span>
     </div>
     ${body}
-    ${su || trade ? '' : `<div class="foot"><span>${s.candles} candles loaded</span><span class="r">Last candle ${esc(s.lastCandleTime ? clock(s.lastCandleTime + 900000) : '—')}</span></div>`}
+    ${su || trade ? '' : `<div class="foot"><span>${s.candles} candles loaded</span><span class="r">Last candle ${esc(s.lastCandleTime ? clock(s.lastCandleTime + TF_MS) : '—')}</span></div>`}
   </div>`;
 }
 
@@ -421,6 +422,8 @@ function render(d) {
   lastData = d;
   clockOffset = d.serverTime - Date.now();
   const st = d.settings;
+  TF = st.timeframe || '15m'; TF_MS = parseInt(TF, 10) * 60000;
+  $('tf-title').textContent = TF;
 
   const h = health(d);
   $('feed-pill').className = 'pill ' + h.level;
@@ -452,7 +455,7 @@ function render(d) {
 
   const syms = [...d.symbols].sort((a, b) => sortKey(a) - sortKey(b) || a.symbol.localeCompare(b.symbol));
   $('cards').innerHTML = syms.length ? syms.map(s => card(s, st)).join('') : '<div class="empty">No symbols configured.</div>';
-  $('sym-hint').textContent = `${d.symbols.length} watched on 15m · open trades and setups closest to entry first`;
+  $('sym-hint').textContent = `${d.symbols.length} watched on ${TF} · open trades and setups closest to entry first`;
 
   $('stats1').innerHTML = statBlock('Target 1:1', d.paper.stats1);
   $('stats2').innerHTML = statBlock('Target 2:1', d.paper.stats2);

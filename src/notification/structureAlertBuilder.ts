@@ -4,17 +4,18 @@ export const ZONE_REMINDER = 'Check for a demand/supply zone near the entry befo
 
 /**
  * The two alert emails:
- *  - 'ready': a 15m break is confirmed, with the planned levels.
+ *  - 'ready': a break is confirmed, with the planned levels.
  *  - 'entry': price reached the 70% entry, with the final levels.
  */
 export interface StructureAlert {
   kind: 'ready' | 'entry';
+  timeframe: string;      // '15m' or '5m'
   symbol: string;
   direction: 'bullish' | 'bearish';
   subject: string;
   message: string;        // plain-text version of the email
   bosPrice: number;       // the swing level that was broken
-  bosTime: number;        // open time of the 15m candle that closed through it
+  bosTime: number;        // open time of the candle that closed through it
   startPrice: number;     // the low (high) that started the move
   extremePrice: number;   // the new high (low): so far ('ready') or final ('entry')
   entry: number;          // 70% pullback level: planned ('ready') or final ('entry')
@@ -42,25 +43,26 @@ function words(dir: 'bullish' | 'bearish') {
 }
 
 /** Email 1: "Get ready" — break confirmed, planned levels. */
-export function buildSetupAlert(setup: Setup, entryRetracePct: number): StructureAlert {
+export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m'): StructureAlert {
   const w = words(setup.direction);
   const subject = `Get ready: ${setup.symbol} ${w.side.toLowerCase()} setup — planned entry ${f(setup.entry)}`;
 
   const message =
-    `GET READY — ${setup.symbol} ${w.dirLabel.toLowerCase()} 15m break confirmed.\n\n` +
-    `The 15m candle that opened ${utc(setup.breakTime)} closed ${w.beyond} the swing ${w.hl} at ${f(setup.brokenSwing.price)}.\n` +
+    `GET READY — ${setup.symbol} ${w.dirLabel.toLowerCase()} ${tf} break confirmed.\n\n` +
+    `The ${tf} candle that opened ${utc(setup.breakTime)} closed ${w.beyond} the swing ${w.hl} at ${f(setup.brokenSwing.price)}.\n` +
     `Move: ${f(setup.startPrice)} → ${f(setup.extremePrice)} so far.\n\n` +
     `Planned entry (${entryRetracePct}%): ${f(setup.entry)}\n` +
     `Stop: ${f(setup.stop)}\n` +
     `Target 1:1: ${f(setup.target1)}\n` +
     `Target 2:1: ${f(setup.target2)}\n\n` +
     `These levels move while price keeps making a new ${w.hl}. You'll get an "Entry reached" email with the final levels.\n` +
-    `The setup is cancelled if a 15m candle closes ${w.beyond === 'above' ? 'below' : 'above'} ${f(setup.startPrice)} first, or a newer break replaces it.\n\n` +
+    `The setup is cancelled if a ${tf} candle closes ${w.beyond === 'above' ? 'below' : 'above'} ${f(setup.startPrice)} first, or a newer break replaces it.\n\n` +
     `${ZONE_REMINDER}\n\n` +
     `Alert only. Nothing has been ordered.`;
 
   return {
     kind: 'ready',
+    timeframe: tf,
     symbol: setup.symbol,
     direction: setup.direction,
     subject,
@@ -78,7 +80,7 @@ export function buildSetupAlert(setup: Setup, entryRetracePct: number): Structur
 }
 
 /** Email 2: "Entry reached" — price is at the 70% level, final levels. */
-export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number): StructureAlert {
+export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number, tf = '15m'): StructureAlert {
   const w = words(trade.direction);
   const subject = `Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}`;
 
@@ -89,12 +91,13 @@ export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, 
     `Stop: ${f(trade.stop)}\n` +
     `Target 1:1: ${f(trade.target1)}\n` +
     `Target 2:1: ${f(trade.target2)}\n\n` +
-    `Move measured: ${f(setup.startPrice)} → ${f(setup.extremePrice)} (final). Break of ${f(setup.brokenSwing.price)} on the 15m candle that opened ${utc(setup.breakTime)}.\n\n` +
+    `Move measured: ${f(setup.startPrice)} → ${f(setup.extremePrice)} (final). Break of ${f(setup.brokenSwing.price)} on the ${tf} candle that opened ${utc(setup.breakTime)}.\n\n` +
     `${ZONE_REMINDER}\n\n` +
     `Alert only. Nothing has been ordered. Check the chart and decide yourself whether to place a ${w.order}.`;
 
   return {
     kind: 'entry',
+    timeframe: tf,
     symbol: trade.symbol,
     direction: trade.direction,
     subject,

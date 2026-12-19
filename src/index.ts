@@ -1,4 +1,4 @@
-import { config, isOnRailway, hasRailwayVolume } from './config/env';
+import { config, isOnRailway, hasRailwayVolume, timeframeMs } from './config/env';
 import { initializeDatabase } from './db/schema';
 import { symbolRepository } from './db/symbolRepository';
 import { eventRepository } from './db/eventRepository';
@@ -25,7 +25,7 @@ const params: StrategyParams = {
 };
 
 console.log('============================================');
-console.log('🚀 15m Continuation Engine starting (alerts only)');
+console.log(`🚀 ${config.timeframe} Continuation Engine starting (alerts only)`);
 console.log(`Symbols: ${config.symbols.join(', ')}`);
 console.log(`Swing size: ${params.swingSize} candles each side | Entry: ${config.entryRetracePct}% pullback | Stop buffer: ${config.stopBufferPct}% of move | Spread: ${config.spreadPct}% of price`);
 console.log(`Database: ${config.dbPath}`);
@@ -70,8 +70,8 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         const s = a.setup;
         console.log(`[${symbol}] SETUP READY ${s.direction}: move ${fmt(s.startPrice)} → ${fmt(s.extremePrice)}, entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, T1 ${fmt(s.target1)}, T2 ${fmt(s.target2)}`);
         logBreakToDb(symbol, a);
-        record(s.breakTime + 15 * 60 * 1000, symbol, 'ready', s.direction, s.entry, `${side(s.direction)} setup: planned entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, targets ${fmt(s.target1)} / ${fmt(s.target2)}`);
-        const alert = buildSetupAlert(s, config.entryRetracePct);
+        record(s.breakTime + timeframeMs, symbol, 'ready', s.direction, s.entry, `${side(s.direction)} setup: planned entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, targets ${fmt(s.target1)} / ${fmt(s.target2)}`);
+        const alert = buildSetupAlert(s, config.entryRetracePct, config.timeframe);
         // Email 1 "Get ready". The AI note has a 4s limit and never blocks the email.
         generateSetupCommentary(s.direction, manager.getState().candles.slice(-50))
           .then(commentary => { (alert as any).__commentary = commentary; })
@@ -88,7 +88,7 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
       case 'ENTRY_REACHED':
         console.log(`[${symbol}] ENTRY REACHED ${a.trade.direction} at ${fmt(a.price)}: entry ${fmt(a.trade.entry)}, stop ${fmt(a.trade.stop)}, T1 ${fmt(a.trade.target1)}, T2 ${fmt(a.trade.target2)}`);
         // Email 2 "Entry reached": sent straight away, no AI note (speed matters here)
-        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct));
+        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe));
         notificationEngine.sendStructureAlertsNow();
         paperTradeRepository.insert(a.trade);
         record(a.time, symbol, 'entry', a.trade.direction, a.price, `${side(a.trade.direction)} entry reached at ${fmt(a.price)}: stop ${fmt(a.trade.stop)}, targets ${fmt(a.trade.target1)} / ${fmt(a.trade.target2)}`);
@@ -122,7 +122,7 @@ function logBreakToDb(symbol: string, a: Extract<StrategyAction, { kind: 'SETUP_
 }
 
 derivClient.onHistory((symbol, timeframe, candles) => {
-  if (timeframe !== '15m') return;
+  if (timeframe !== config.timeframe) return;
   const manager = managers.get(symbol);
   if (!manager) return;
   const { actions, silent } = manager.initializeHistory(candles);
@@ -136,7 +136,7 @@ derivClient.onHistory((symbol, timeframe, candles) => {
 });
 
 derivClient.onCandleClosed((symbol, timeframe, candle) => {
-  if (timeframe !== '15m') return;
+  if (timeframe !== config.timeframe) return;
   const manager = managers.get(symbol);
   if (manager) handleActions(symbol, manager.onCandleClosed(candle));
 });

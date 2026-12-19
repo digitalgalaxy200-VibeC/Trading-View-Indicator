@@ -149,7 +149,7 @@ export async function generateSetupCommentary(
   try {
     const userPrompt = JSON.stringify({
       direction,
-      timeframe: '15m',
+      timeframe: config.timeframe,
       recentCandleRanges: recentCandles.slice(-10).map(c => +(c.high - c.low).toFixed(5)),
     });
 

@@ -1,8 +1,8 @@
 /**
- * Backtest of the 15m strategy on past Deriv data, using the SAME engine code
+ * Backtest of the strategy (15m by default, --tf 5m for 5-minute candles) on past Deriv data, using the SAME engine code
  * as the live system (strategyEngine.processHistoricalCandle → onPrice / onCandleClose).
  *
- *   npm run backtest -- [--symbol R_75] [--months 12] [--split 0.7] [--spread 0.025] [--refresh] [--out report.html]
+ *   npm run backtest -- [--symbol R_75] [--months 12] [--split 0.7] [--spread 0.025] [--tf 15m|5m] [--refresh] [--out report.html]
  *
  * Method (decided before looking at results):
  *  1. Download 15m candles (cached in data/backtest/).
@@ -38,7 +38,11 @@ const MONTHS = parseFloat(arg('months', '12'));
 const SPLIT = parseFloat(arg('split', '0.7'));
 const SPREAD_PCT = parseFloat(arg('spread', '0.025'));
 const REFRESH = args.includes('--refresh');
-const OUT = arg('out', path.join('data', 'backtest', `report-${SYMBOL}.html`));
+const TF = arg('tf', '15m');
+if (TF !== '5m' && TF !== '15m') throw new Error('--tf must be 5m or 15m');
+const GRAN = TF === '5m' ? 300 : 900;
+const TF_MS = GRAN * 1000;
+const OUT = arg('out', path.join('data', 'backtest', `report-${SYMBOL}${TF === '15m' ? '' : '-' + TF}.html`));
 const WS_URL = process.env.DERIV_WS_URL || 'wss://api.derivws.com/trading/v1/options/ws/public';
 
 // ── Data ──────────────────────────────────────────────────────────────────
@@ -67,7 +71,7 @@ async function download(symbol: string, months: number): Promise<Candle[]> {
     let m: any;
     for (let attempt = 0; ; attempt++) {
       try {
-        m = await request(ws, { ticks_history: symbol, style: 'candles', granularity: 900, count: 5000, end });
+        m = await request(ws, { ticks_history: symbol, style: 'candles', granularity: GRAN, count: 5000, end });
         break;
       } catch (e: any) {
         if (!/rate limit/i.test(e.message) || attempt >= 8) throw e;
@@ -79,7 +83,7 @@ async function download(symbol: string, months: number): Promise<Candle[]> {
     await new Promise(r => setTimeout(r, 1500));
     const cs: any[] = m.candles || [];
     if (!cs.length) break;
-    for (const c of cs) byTime.set(c.epoch * 1000, { symbol, timeframe: '15m', time: c.epoch * 1000, open: +c.open, high: +c.high, low: +c.low, close: +c.close });
+    for (const c of cs) byTime.set(c.epoch * 1000, { symbol, timeframe: TF, time: c.epoch * 1000, open: +c.open, high: +c.high, low: +c.low, close: +c.close });
     const first = cs[0].epoch;
     process.stdout.write(`  downloaded back to ${new Date(first * 1000).toISOString().slice(0, 10)} (${byTime.size} candles)\r`);
     if (first <= fromEpoch || cs.length < 2) break;
@@ -95,12 +99,12 @@ async function download(symbol: string, months: number): Promise<Candle[]> {
 async function loadCandles(): Promise<Candle[]> {
   const dir = path.join('data', 'backtest');
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `${SYMBOL}-15m-${MONTHS}m.json`);
+  const file = path.join(dir, `${SYMBOL}-${TF}-${MONTHS}m.json`);
   if (!REFRESH && fs.existsSync(file)) {
     console.log(`Using cached candles: ${file} (add --refresh to download again)`);
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   }
-  console.log(`Downloading ${MONTHS} months of ${SYMBOL} 15m candles from Deriv...`);
+  console.log(`Downloading ${MONTHS} months of ${SYMBOL} ${TF} candles from Deriv...`);
   const candles = await download(SYMBOL, MONTHS);
   fs.writeFileSync(file, JSON.stringify(candles));
   return candles;
@@ -151,9 +155,9 @@ function line(label: string, st: PaperStats) {
 async function main() {
   const candles = await loadCandles();
   if (candles.length < 1000) throw new Error(`Only ${candles.length} candles: not enough to test.`);
-  const t0 = candles[0].time, tEnd = candles[candles.length - 1].time + 15 * 60 * 1000;
+  const t0 = candles[0].time, tEnd = candles[candles.length - 1].time + TF_MS;
   const tSplit = candles[Math.floor(candles.length * SPLIT)].time;
-  console.log(`\n${SYMBOL} 15m: ${candles.length} candles, ${d10(t0)} → ${d10(tEnd)}`);
+  console.log(`\n${SYMBOL} ${TF}: ${candles.length} candles, ${d10(t0)} → ${d10(tEnd)}`);
   console.log(`Older (choose):  ${d10(t0)} → ${d10(tSplit)}   Newer (check once): ${d10(tSplit)} → ${d10(tEnd)}`);
   console.log(`Entry ${ENTRY_RETRACE * 100}% · stop buffer ${STOP_BUFFER * 100}% of move · spread ${SPREAD_PCT}% of price · stop+target in one candle = loss\n`);
 
@@ -236,7 +240,7 @@ function renderReport(r: any): string {
   ])).join('');
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${SYMBOL} 15m backtest</title>
+<title>${SYMBOL} ${TF} backtest</title>
 <style>
 :root{color-scheme:light;--bg:#fff;--fg:#191919;--muted:#666;--rule:#e2e2e2;--grid:#eee;--axis:#bbb;--series:#257de0;--shade:rgba(37,125,224,.07);--win:#008a17;--loss:#d63a3b;--chosen:rgba(37,125,224,.10)}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#191919;--fg:#efefef;--muted:#9c9c9c;--rule:#333;--grid:#2a2a2a;--axis:#555;--series:#338ced;--shade:rgba(51,140,237,.10);--win:#0aac23;--loss:#eb6263;--chosen:rgba(51,140,237,.16)}}
@@ -248,7 +252,7 @@ tr.chosen td{background:var(--chosen);font-weight:600}.win{color:var(--win);font
 svg text{font:11px system-ui,sans-serif;fill:var(--muted)}.big{display:flex;gap:14px;flex-wrap:wrap}.card{border:1px solid var(--rule);border-radius:8px;padding:12px 16px;min-width:260px}
 details{margin-top:8px}summary{cursor:pointer;color:var(--muted)}
 </style></head><body><main>
-<h1>${SYMBOL} · 15m strategy backtest</h1>
+<h1>${SYMBOL} · ${TF} strategy backtest</h1>
 <p class="muted">${r.candles} real Deriv candles, ${d10(t0)} → ${d10(tEnd)}. Same strategy code as the live system. Entry 70% · stop ${STOP_BUFFER * 100}% of the move beyond the starting low/high · spread ${SPREAD_PCT}% of price (buys fill on the ask, exit on the bid) · a candle touching both stop and target counts as a loss. No slippage or commission.</p>
 
 <h2>1 · Choose on older data (${d10(t0)} → ${d10(tSplit)})</h2>

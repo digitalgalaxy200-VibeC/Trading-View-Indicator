@@ -22,6 +22,14 @@ function optionalInt(name: string, fallback: number): number {
   return n;
 }
 
+/** Candle timeframe: 15m (default) or 5m. Anything else falls back to 15m with a warning. */
+function timeframeEnv(): '5m' | '15m' {
+  const raw = (process.env.TIMEFRAME || '15m').trim().toLowerCase().replace(/^m(\d+)$/, '$1m').replace(/^(\d+)$/, '$1m').replace(/min(ute)?s?$/, 'm');
+  if (raw === '5m' || raw === '15m') return raw;
+  console.warn(`⚠️  TIMEFRAME="${process.env.TIMEFRAME}" is not 5m or 15m. Using 15m.`);
+  return '15m';
+}
+
 function optionalNumber(name: string, fallback: number): number {
   const raw = process.env[name];
   if (!raw) return fallback;
@@ -55,7 +63,9 @@ export const config = {
     .filter(Boolean),
   /** Deriv public market-data feed (no login needed). The old ws.binaryws.com / ws.derivws.com v3 address is shut down. */
   derivWsUrl: optionalEnv('DERIV_WS_URL', 'wss://api.derivws.com/trading/v1/options/ws/public'),
-  /** 15m candles on EACH side a swing high/low must beat. */
+  /** Candle timeframe for the whole strategy: '15m' (default) or '5m'. */
+  timeframe: timeframeEnv(),
+  /** Candles on EACH side a swing high/low must beat. */
   pivotLength: optionalInt('PIVOT_LENGTH', 5),
   /** Entry = this % pullback of the move. */
   entryRetracePct: optionalNumber('ENTRY_RETRACE_PCT', 70),
@@ -83,3 +93,7 @@ export const config = {
   // ── Database ──
   dbPath: resolveDbPath(),
 };
+
+/** Length of one candle in ms, and Deriv's granularity in seconds. */
+export const timeframeMs = config.timeframe === '5m' ? 5 * 60 * 1000 : 15 * 60 * 1000;
+export const granularity = timeframeMs / 1000;

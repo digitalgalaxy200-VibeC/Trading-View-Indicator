@@ -1,5 +1,5 @@
 import WebSocket from 'ws';
-import { config } from '../config/env';
+import { config, granularity } from '../config/env';
 import { Candle } from '../types';
 
 type HistoryCallback = (symbol: string, timeframe: string, candles: Candle[]) => void;
@@ -37,12 +37,12 @@ export class DerivClient {
       this.status.lastError = null;
       this.reconnectDelay = 1000;
 
-      // 15m candles only (history + live). The strategy no longer uses 5m.
+      // One timeframe only (TIMEFRAME setting: 15m default, or 5m), history + live.
       for (const symbol of config.symbols) {
         this.ws!.send(JSON.stringify({
           ticks_history: symbol,
           style: 'candles',
-          granularity: 900,
+          granularity,
           count: 300, 
           end: 'latest',
           subscribe: 1,
@@ -84,7 +84,7 @@ export class DerivClient {
     if (msg.msg_type === 'candles') {
       const symbol = msg.echo_req.ticks_history;
       const tfNumeric = msg.echo_req.granularity;
-      const timeframe = tfNumeric === 900 ? '15m' : '5m';
+      const timeframe = tfNumeric === 900 ? '15m' : tfNumeric === 300 ? '5m' : `${tfNumeric}s`;
 
       const candles: Candle[] = msg.candles.map((c: any) => ({
         symbol,
@@ -112,7 +112,7 @@ export class DerivClient {
     if (msg.msg_type === 'ohlc') {
       const symbol = msg.ohlc.symbol;
       const tfNumeric = msg.ohlc.granularity;
-      const timeframe = tfNumeric === 900 ? '15m' : '5m';
+      const timeframe = tfNumeric === 900 ? '15m' : tfNumeric === 300 ? '5m' : `${tfNumeric}s`;
       const key = `${symbol}_${timeframe}`;
 
       const ohlc = msg.ohlc;

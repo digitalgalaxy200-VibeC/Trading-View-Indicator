@@ -21,10 +21,11 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
   const dirColor = bull ? '#10b981' : '#ef4444';
   const side = bull ? '▲ BUY' : '▼ SELL';
   const hl = bull ? 'high' : 'low';
+  const tf = alert.timeframe || '15m';
 
   const banner = isEntry
     ? { text: 'Entry reached', sub: `Price is at the 70% level`, color: '#8b5cf6' }
-    : { text: 'Get ready', sub: `15m break confirmed · waiting for the 70% pullback`, color: '#3b82f6' };
+    : { text: 'Get ready', sub: `${tf} break confirmed · waiting for the 70% pullback`, color: '#3b82f6' };
 
   const rows = isEntry
     ? [
@@ -42,14 +43,14 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
         row('Target 1:1', f(alert.target), '#10b981', true),
         row('Target 2:1', f(alert.target2), '#10b981', true),
         row('Swing level broken', f(alert.bosPrice)),
-        row('Break candle (15m, open time)', utc(alert.bosTime)),
+        row(`Break candle (${tf}, open time)`, utc(alert.bosTime)),
         row(`Move so far`, `${f(alert.startPrice)} → ${f(alert.extremePrice)}`, '#fff', false, true),
       ];
 
   const note = isEntry
     ? `These are the final levels. Nothing has been ordered: check the chart and decide yourself.`
     : `Planned levels move while price keeps making a new ${hl}. You'll get an <b>Entry reached</b> email with the final levels. ` +
-      `Cancelled if a 15m candle closes ${bull ? 'below' : 'above'} ${f(alert.startPrice)} first, or a newer break replaces it.`;
+      `Cancelled if a ${tf} candle closes ${bull ? 'below' : 'above'} ${f(alert.startPrice)} first, or a newer break replaces it.`;
 
   const commentaryHtml = commentary
     ? `<div style="margin-top:12px;padding:12px;background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.3);border-radius:8px;font-size:13px;color:#c4b5fd;">
@@ -63,7 +64,7 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
       <div style="display:inline-block;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#fff;background:${banner.color};padding:4px 10px;border-radius:5px;margin-bottom:8px;">${banner.text}</div>
       <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">${banner.sub}</div>
       <table style="width:100%;border-collapse:collapse;"><tr>
-        <td style="padding:0;"><h2 style="color:#fff;margin:0;font-size:22px;">${esc(alert.symbol)} · 15m</h2></td>
+        <td style="padding:0;"><h2 style="color:#fff;margin:0;font-size:22px;">${esc(alert.symbol)} · ${tf}</h2></td>
         <td style="padding:0;text-align:right;"><span style="font-size:13px;font-weight:800;color:${dirColor};background:rgba(255,255,255,0.06);padding:5px 12px;border-radius:6px;letter-spacing:1px;">${side}</span></td>
       </tr></table>
     </div>

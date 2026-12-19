@@ -53,7 +53,7 @@ export class CandleManager {
 
     const s = this.state;
     console.log(
-      `[${this.symbol}] 15m history ${firstLoad ? 'loaded' : 'gap-filled'}: ${toProcess.length} candles → trend ${s.trend.toUpperCase()}` +
+      `[${this.symbol}] history ${firstLoad ? 'loaded' : 'gap-filled'}: ${toProcess.length} candles → trend ${s.trend.toUpperCase()}` +
       ` | swing highs ${s.swingHighs.length}, lows ${s.swingLows.length}` +
       ` | waiting setup: ${s.setup ? `${s.setup.direction} entry ${s.setup.entry.toFixed(2)}` : 'none'}`
     );
