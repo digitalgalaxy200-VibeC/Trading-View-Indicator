@@ -19,6 +19,10 @@ export const activityRepository = {
       .run(time, symbol, kind, direction, price, text);
   },
 
+  exists(symbol: string, kind: ActivityKind, time: number): boolean {
+    return !!db.prepare('SELECT 1 FROM activity WHERE symbol = ? AND kind = ? AND time = ?').get(symbol, kind, time);
+  },
+
   recent(limit = 50): ActivityRow[] {
     return db.prepare('SELECT * FROM activity ORDER BY time DESC, id DESC LIMIT ?').all(limit) as ActivityRow[];
   },

@@ -88,13 +88,16 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
       case 'ENTRY_REACHED':
         console.log(`[${symbol}] ENTRY REACHED ${a.trade.direction} at ${fmt(a.price)}: entry ${fmt(a.trade.entry)}, stop ${fmt(a.trade.stop)}, T1 ${fmt(a.trade.target1)}, T2 ${fmt(a.trade.target2)}`);
         // Email 2 "Entry reached": sent straight away, no AI note (speed matters here)
-        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe));
+        // If the "Get ready" email was never sent (setup found while the app was starting up), say so.
+        const readySent = activityRepository.exists(symbol, 'ready', a.setup.breakTime + timeframeMs);
+        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe, !readySent));
         notificationEngine.sendStructureAlertsNow();
         paperTradeRepository.insert(a.trade);
         record(a.time, symbol, 'entry', a.trade.direction, a.price, `${side(a.trade.direction)} entry reached at ${fmt(a.price)}: stop ${fmt(a.trade.stop)}, targets ${fmt(a.trade.target1)} / ${fmt(a.trade.target2)}`);
         break;
 
       case 'TRADE_RESULT':
+        if (!paperTradeRepository.exists(a.trade.setupId)) break; // never alerted: not a real paper trade
         console.log(`[${symbol}] Paper result ${a.target === 1 ? '1:1' : '2:1'}: ${a.result.toUpperCase()} at ${fmt(a.price)}`);
         paperTradeRepository.settle(a.trade.setupId, a.target, a.result, a.time);
         record(a.time, symbol, a.result === 'win' ? 'win' : 'loss', a.trade.direction, a.price, `Paper ${side(a.trade.direction).toLowerCase()} ${a.target === 1 ? '1:1' : '2:1'}: ${a.result === 'win' ? 'target hit' : 'stopped out'} at ${fmt(a.price)}`);
@@ -132,6 +135,14 @@ derivClient.onHistory((symbol, timeframe, candles) => {
     if (a.kind === 'TRADE_RESULT' && paperTradeRepository.exists(a.trade.setupId)) {
       paperTradeRepository.settle(a.trade.setupId, a.target, a.result, a.time);
     }
+  }
+  // The replay can rebuild trades whose entry was never emailed (e.g. before a restart or a
+  // settings change). Keep only trades that were really alerted and saved; drop the rest.
+  const state = manager.getState();
+  const dropped = state.openTrades.filter(t => !paperTradeRepository.exists(t.setupId));
+  if (dropped.length) {
+    state.openTrades = state.openTrades.filter(t => paperTradeRepository.exists(t.setupId));
+    console.log(`[${symbol}] Ignored ${dropped.length} trade(s) rebuilt from past candles (never alerted): ${dropped.map(t => `${t.direction} entry ${fmt(t.entry)}`).join(', ')}`);
   }
 });
 

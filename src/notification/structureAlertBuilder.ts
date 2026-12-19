@@ -24,6 +24,7 @@ export interface StructureAlert {
   target2: number;        // 2:1
   reachedPrice?: number;  // 'entry' only: live price that reached the entry
   reachedTime?: number;   // 'entry' only
+  noReadyEmail?: boolean; // 'entry' only: setup found at startup, so no "Get ready" email went out
   rr: number;
 }
 
@@ -80,12 +81,13 @@ export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m
 }
 
 /** Email 2: "Entry reached" — price is at the 70% level, final levels. */
-export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number, tf = '15m'): StructureAlert {
+export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number, tf = '15m', noReadyEmail = false): StructureAlert {
   const w = words(trade.direction);
   const subject = `[2/2] Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}`;
 
   const message =
     `EMAIL 2 OF 2 — ENTRY REACHED — ${trade.symbol} ${w.side.toLowerCase()} setup.\n\n` +
+    (noReadyEmail ? `No "Get ready" email was sent for this setup: it was found while the app was starting up.\n\n` : '') +
     `Price reached the ${entryRetracePct}% level at ${utc(time)} (price ${f(price)}).\n\n` +
     `Final entry: ${f(trade.entry)}\n` +
     `Stop: ${f(trade.stop)}\n` +
@@ -97,6 +99,7 @@ export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, 
 
   return {
     kind: 'entry',
+    noReadyEmail,
     timeframe: tf,
     symbol: trade.symbol,
     direction: trade.direction,

@@ -63,6 +63,7 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
     <div style="border-bottom:2px solid #1e2d45;padding-bottom:14px;margin-bottom:16px;">
       <div style="display:inline-block;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#fff;background:${banner.color};padding:4px 10px;border-radius:5px;margin-bottom:8px;">${banner.text}</div>
       <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">${banner.sub}</div>
+      ${isEntry && alert.noReadyEmail ? `<div style="font-size:12px;color:#fbbf24;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:8px 10px;margin-bottom:10px;">No "Get ready" email was sent for this setup: it was found while the app was starting up.</div>` : ''}
       <table style="width:100%;border-collapse:collapse;"><tr>
         <td style="padding:0;"><h2 style="color:#fff;margin:0;font-size:22px;">${esc(alert.symbol)} · ${tf}</h2></td>
         <td style="padding:0;text-align:right;"><span style="font-size:13px;font-weight:800;color:${dirColor};background:rgba(255,255,255,0.06);padding:5px 12px;border-radius:6px;letter-spacing:1px;">${side}</span></td>
