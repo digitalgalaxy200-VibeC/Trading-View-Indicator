@@ -6,7 +6,8 @@ import { marketStateRepository } from './db/marketStateRepository';
 import { DerivClient } from './api/derivClient';
 import { CandleManager } from './engine/candleManager';
 import { StrategyAction, StrategyParams } from './engine/strategyEngine';
-import { setManagers } from './engine/pipelineState';
+import { setManagers, setStatusProvider } from './engine/pipelineState';
+import { activityRepository } from './db/activityRepository';
 import { AlertQueue } from './notification/alertQueue';
 import { NotificationEngine } from './notification/notificationEngine';
 import { buildSetupAlert, buildEntryAlert } from './notification/structureAlertBuilder';
@@ -44,8 +45,15 @@ const derivClient = new DerivClient();
 const managers = new Map<string, CandleManager>();
 for (const symbol of config.symbols) managers.set(symbol, new CandleManager(symbol, params));
 setManagers(managers);
+setStatusProvider(() => derivClient.getStatus());
 
-const fmt = (n: number) => n.toFixed(2);
+const fmt = (n: number) => n.toFixed(Math.abs(n) < 100 ? 4 : 2);
+const side = (d: string) => (d === 'bullish' ? 'Buy' : 'Sell');
+
+function record(time: number, symbol: string, kind: Parameters<typeof activityRepository.insert>[2], direction: string | null, price: number | null, text: string): void {
+  try { activityRepository.insert(time, symbol, kind, direction, price, text); }
+  catch (e: any) { console.error('Activity log failed:', e.message); }
+}
 
 function handleActions(symbol: string, actions: StrategyAction[]): void {
   const manager = managers.get(symbol)!;
@@ -62,6 +70,7 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         const s = a.setup;
         console.log(`[${symbol}] SETUP READY ${s.direction}: move ${fmt(s.startPrice)} → ${fmt(s.extremePrice)}, entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, T1 ${fmt(s.target1)}, T2 ${fmt(s.target2)}`);
         logBreakToDb(symbol, a);
+        record(s.breakTime + 15 * 60 * 1000, symbol, 'ready', s.direction, s.entry, `${side(s.direction)} setup: planned entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, targets ${fmt(s.target1)} / ${fmt(s.target2)}`);
         const alert = buildSetupAlert(s, config.entryRetracePct);
         // Email 1 "Get ready". The AI note has a 4s limit and never blocks the email.
         generateSetupCommentary(s.direction, manager.getState().candles.slice(-50))
@@ -73,6 +82,7 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
 
       case 'SETUP_CANCELLED':
         console.log(`[${symbol}] Setup cancelled (${a.setup.direction}, entry ${fmt(a.setup.entry)}): ${a.reason}`);
+        record(a.time, symbol, 'cancelled', a.setup.direction, a.setup.entry, `${side(a.setup.direction)} setup cancelled: ${a.reason}`);
         break;
 
       case 'ENTRY_REACHED':
@@ -81,11 +91,13 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct));
         notificationEngine.sendStructureAlertsNow();
         paperTradeRepository.insert(a.trade);
+        record(a.time, symbol, 'entry', a.trade.direction, a.price, `${side(a.trade.direction)} entry reached at ${fmt(a.price)}: stop ${fmt(a.trade.stop)}, targets ${fmt(a.trade.target1)} / ${fmt(a.trade.target2)}`);
         break;
 
       case 'TRADE_RESULT':
         console.log(`[${symbol}] Paper result ${a.target === 1 ? '1:1' : '2:1'}: ${a.result.toUpperCase()} at ${fmt(a.price)}`);
         paperTradeRepository.settle(a.trade.setupId, a.target, a.result, a.time);
+        record(a.time, symbol, a.result === 'win' ? 'win' : 'loss', a.trade.direction, a.price, `Paper ${side(a.trade.direction).toLowerCase()} ${a.target === 1 ? '1:1' : '2:1'}: ${a.result === 'win' ? 'target hit' : 'stopped out'} at ${fmt(a.price)}`);
         break;
     }
   }

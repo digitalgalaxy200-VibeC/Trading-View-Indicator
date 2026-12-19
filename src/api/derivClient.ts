@@ -13,6 +13,7 @@ export class DerivClient {
   private candleCb: CandleCallback | null = null;
   private tickCb: TickCallback | null = null;
   private reconnectDelay = 1000;
+  private status = { connected: false, lastMessageAt: null as number | null, lastError: null as string | null, connectedAt: null as number | null };
   private maxReconnectDelay = 30000;
 
   // Track current candle by `symbol_timeframe` key
@@ -22,12 +23,18 @@ export class DerivClient {
   onCandleClosed(cb: CandleCallback): void { this.candleCb = cb; }
   onTick(cb: TickCallback): void { this.tickCb = cb; }
 
+  /** Connection health for the dashboard. */
+  getStatus() { return { ...this.status }; }
+
   connect(): void {
     console.log(`Connecting to Deriv WebSocket...`);
     this.ws = new WebSocket(config.derivWsUrl);
 
     this.ws.on('open', () => {
       console.log('Deriv WebSocket connected.');
+      this.status.connected = true;
+      this.status.connectedAt = Date.now();
+      this.status.lastError = null;
       this.reconnectDelay = 1000;
 
       // 15m candles only (history + live). The strategy no longer uses 5m.
@@ -47,12 +54,14 @@ export class DerivClient {
     this.ws.on('message', (data: WebSocket.Data) => {
       try {
         const msg = JSON.parse(data.toString());
+        this.status.lastMessageAt = Date.now();
         this.handleMessage(msg);
       } catch (e) {
       }
     });
 
     this.ws.on('close', () => {
+      this.status.connected = false;
       console.log(`Deriv WebSocket closed. Reconnecting in ${this.reconnectDelay}ms...`);
       setTimeout(() => this.connect(), this.reconnectDelay);
       this.reconnectDelay = Math.min(this.reconnectDelay * 2, this.maxReconnectDelay);
@@ -60,12 +69,14 @@ export class DerivClient {
 
     this.ws.on('error', (err) => {
       console.error('Deriv WebSocket error:', err.message);
+      this.status.lastError = err.message;
     });
   }
 
   private handleMessage(msg: any): void {
     if (msg.error) {
       console.error(`Deriv API Error:`, msg.error.message);
+      this.status.lastError = msg.error.message;
       return;
     }
 

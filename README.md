@@ -82,10 +82,15 @@ Never commit `.env`. It is in `.gitignore`.
 
 ## Dashboard
 
-- **15m Setup Pipeline**: per symbol, trend and the current setup (move, entry, stop, targets).
-- **Paper Results**: trades, win rate, average R and max drawdown, for 1:1 and 2:1.
-  A candle that hits both stop and target counts as a **loss**.
-- Market state, opportunities, alert history and the email log.
+One page, refreshed every 10 seconds (data from `/api/overview`):
+
+- **Status**: whether the app is connected to Deriv and when the last price arrived. A red banner explains the fix if prices stop.
+- **Summary**: setups waiting, paper trades open, paper result at 2:1, and emails sent today.
+- **One card per symbol**: trend, live price, and either the setup (entry, stop, 1:1 and 2:1, with a bar showing the pullback against the 70% entry), an open paper trade, or the swing levels it is waiting to break. Cards closest to entry come first.
+- **Paper results** for 1:1 and 2:1: trades, win rate, average R, total, max drawdown and worst losing run. A candle that hits both stop and target counts as a **loss**.
+- **Activity**: every "Get ready", entry reached, cancellation and paper result, saved in the database.
+- **Emails**: the last 20, with failed sends marked.
+- Optional browser notifications for new "Get ready" and "Entry reached" alerts.
 
 ## Backtest
 

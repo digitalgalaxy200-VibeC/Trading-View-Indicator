@@ -38,6 +38,18 @@ CREATE TABLE IF NOT EXISTS alerts (
 CREATE INDEX IF NOT EXISTS idx_alerts_status ON alerts(status, created_at);
 CREATE INDEX IF NOT EXISTS idx_alerts_event  ON alerts(event_id);
 
+CREATE TABLE IF NOT EXISTS activity (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    time       INTEGER NOT NULL,
+    symbol     TEXT    NOT NULL,
+    kind       TEXT    NOT NULL,
+    direction  TEXT,
+    price      REAL,
+    text       TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_activity_time ON activity(time DESC);
+
 CREATE TABLE IF NOT EXISTS emails (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     alert_count   INTEGER NOT NULL,

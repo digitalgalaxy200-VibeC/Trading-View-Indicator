@@ -10,6 +10,8 @@ import {
 export class CandleManager {
   private state: StrategyState;
   private loaded = false;
+  private lastPrice: number | null = null;
+  private lastTickTime: number | null = null;
 
   constructor(private symbol: string, private params: StrategyParams) {
     this.state = createStrategyState(symbol);
@@ -17,6 +19,11 @@ export class CandleManager {
 
   getState(): StrategyState {
     return this.state;
+  }
+
+  /** Latest live price and when it arrived (ms), for the dashboard. */
+  getLastPrice(): { price: number | null; time: number | null } {
+    return { price: this.lastPrice, time: this.lastTickTime };
   }
 
   getParams(): StrategyParams {
@@ -60,6 +67,8 @@ export class CandleManager {
   }
 
   onTick(price: number, time: number, candleTime: number): StrategyAction[] {
+    this.lastPrice = price;
+    this.lastTickTime = time;
     if (!this.loaded) return [];
     return onPrice(this.state, price, time, candleTime, this.params);
   }

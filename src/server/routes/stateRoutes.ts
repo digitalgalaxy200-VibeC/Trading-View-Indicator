@@ -7,7 +7,9 @@ import { configRepository } from '../../db/configRepository';
 import { symbolRepository } from '../../db/symbolRepository';
 import { profileRepository } from '../../db/profileRepository';
 import { opportunityRepository } from '../../db/opportunityRepository';
-import { getManagers } from '../../engine/pipelineState';
+import { getManagers, getFeedStatus, startedAt } from '../../engine/pipelineState';
+import { activityRepository } from '../../db/activityRepository';
+import { config } from '../../config/env';
 import { paperTradeRepository } from '../../db/paperTradeRepository';
 import { computeStats } from '../../engine/paperStats';
 
@@ -158,6 +160,68 @@ stateRoutes.get('/paper', (_req: Request, res: Response) => {
       stats2: computeStats(closed(2), 2),
       open: rows.filter(r => r.result1 === 'open' || r.result2 === 'open').length,
       trades: rows.slice(0, 50),
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Everything the dashboard shows, in one request.
+stateRoutes.get('/overview', (_req: Request, res: Response) => {
+  try {
+    const managers = getManagers();
+    const symbols: any[] = [];
+    if (managers) {
+      for (const [symbol, m] of managers) {
+        const s = m.getState();
+        const su = s.setup;
+        const live = m.getLastPrice();
+        const last = s.candles[s.candles.length - 1];
+        let pullbackPct: number | null = null;
+        if (su && live.price !== null) {
+          const range = Math.abs(su.extremePrice - su.startPrice);
+          if (range > 0) pullbackPct = (Math.abs(su.extremePrice - live.price) / range) * 100 * (su.direction === 'bullish' ? (live.price <= su.extremePrice ? 1 : -1) : (live.price >= su.extremePrice ? 1 : -1));
+        }
+        symbols.push({
+          symbol,
+          ready: m.isReady(),
+          candles: s.candles.length,
+          trend: s.trend,
+          price: live.price,
+          priceTime: live.time,
+          lastCandleTime: last ? last.time : null,
+          lastSwingHigh: s.swingHighs[s.swingHighs.length - 1]?.price ?? null,
+          lastSwingLow: s.swingLows[s.swingLows.length - 1]?.price ?? null,
+          setup: su ? {
+            direction: su.direction, start: su.startPrice, extreme: su.extremePrice, entry: su.entry,
+            stop: su.stop, target1: su.target1, target2: su.target2, breakTime: su.breakTime, brokenSwing: su.brokenSwing.price,
+          } : null,
+          pullbackPct,
+          openTrades: s.openTrades.map(t => ({ direction: t.direction, entry: t.entry, stop: t.stop, target1: t.target1, target2: t.target2, result1: t.result1, result2: t.result2, entryTime: t.entryTime })),
+        });
+      }
+    }
+    const rows = paperTradeRepository.all();
+    const closed = (k: 1 | 2) => rows
+      .filter(r => (k === 1 ? r.result1 : r.result2) !== 'open')
+      .map(r => ({ result: (k === 1 ? r.result1 : r.result2) as 'win' | 'loss', closedTime: (k === 1 ? r.closed_time1 : r.closed_time2) || 0 }));
+    res.json({
+      serverTime: Date.now(),
+      startedAt,
+      feed: getFeedStatus(),
+      settings: {
+        symbols: config.symbols, swingSize: config.pivotLength, entryRetracePct: config.entryRetracePct,
+        stopBufferPct: config.stopBufferPct, spreadPct: config.spreadPct,
+      },
+      symbols,
+      paper: {
+        stats1: computeStats(closed(1), 1),
+        stats2: computeStats(closed(2), 2),
+        open: rows.filter(r => r.result1 === 'open' || r.result2 === 'open').length,
+        trades: rows.slice(0, 30),
+      },
+      activity: activityRepository.recent(60),
+      emails: emailRepository.getRecent(20),
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
