@@ -1,101 +1,133 @@
-# AI Trend Continuation Trading Assistant
+# R_75 Trend Alert Assistant
 
-An AI-powered SMC trading assistant that explains market structure events via Telegram.  
-**This is NOT a trading bot — the system never executes trades.**
+Watches Deriv's **Volatility 75 Index (R_75)** on **15-minute candles** and sends an
+email when a trend-continuation setup forms and when its entry price is reached.
 
-## Workflow
+**Alerts only. The system never places, changes or closes trades.** You decide and
+trade yourself.
 
-```
-TradingView (M5) → CHOCH/BOS detected → Webhook → Vercel → DeepSeek AI → Telegram → Manual review
-```
+## What it does
 
-## Prerequisites
+1. On startup it loads the last 300 15m candles from Deriv, so the trend and any
+   open setup are known straight away. After a reconnect it fills in missed candles.
+2. It then follows live prices over Deriv's public WebSocket (no login needed).
+3. On each closed 15m candle it updates swings, trend and setups (rules below).
+4. It sends two emails per setup:
+   - **Get ready**: a break is confirmed. Shows the planned entry, stop and targets.
+   - **Entry reached**: price touched the 70% entry. Shows the final entry, stop and targets.
 
-- Node.js 18+
-- Vercel account (Hobby plan)
-- DeepSeek API key
-- Telegram Bot (created via @BotFather)
-- TradingView account with the enhanced LuxAlgo SMC indicator
+   Both emails say: *"Check for a demand/supply zone near the entry before you trade."*
+   An optional one-sentence AI note (DeepSeek) is added to "Get ready".
+5. Every entry reached is saved as a paper trade and settled on live prices. The
+   dashboard shows the results.
 
-## Setup
+## Strategy rules (buys; sells are the mirror)
 
-### 1. Clone & Install
+All on 15m.
+
+| # | Rule |
+|---|------|
+| 1 | **Trend**: higher highs and higher lows. A swing high/low needs `PIVOT_LENGTH` candles on each side (default 5). |
+| 2 | **Break**: a 15m candle **closes** above the last swing high. |
+| 3 | **Move**: from the starting low (lowest low before the break) to the new high. The high keeps updating until entry. |
+| 4 | **Entry**: 70% pullback of the move (`ENTRY_RETRACE_PCT`). Uses live prices; a buy is reached when the ask touches the entry. |
+| 5 | **Stop**: just below the starting low (`STOP_BUFFER_PCT` of the move, default 2%). |
+| 6 | **Targets**: 1:1 and 2:1 from entry. |
+| 7 | **Cancel** if a 15m candle closes below the starting low before entry, or if a newer valid break replaces the setup. The symbol then keeps watching. |
+
+Zone detection and 5m confirmation are **not** built. Checking the zone is your job.
+
+## Run it locally
+
+Needs **Node 22** (see `.nvmrc`).
 
 ```bash
-git clone <repo-url>
-cd ai-trend-assistant
 npm install
+cp .env.example .env      # then fill in RESEND_API_KEY and NOTIFICATION_EMAIL
+npm run dev               # runs from source
 ```
 
-### 2. Configure Environment Variables
+Open the dashboard at `http://localhost:3000`.
 
-Copy `.env.example` to `.env` and fill in:
+Production: `npm run build` then `npm start`.
+
+## Settings
+
+All settings are in `.env.example`, which matches `src/config/env.ts` exactly. Only
+two are required:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `RESEND_API_KEY` | required | Resend key for sending email |
+| `NOTIFICATION_EMAIL` | required | Where alerts go |
+| `SYMBOLS` | `R_75` | Deriv symbols to watch |
+| `PIVOT_LENGTH` | `5` | Swing size (candles each side) |
+| `ENTRY_RETRACE_PCT` | `70` | Entry pullback % |
+| `STOP_BUFFER_PCT` | `2` | Stop distance beyond the start, % of the move |
+| `SPREAD_PCT` | `0.025` | Spread as % of price. **Check yours in MT5**: spread ÷ price × 100 |
+| `EMAIL_FROM` | Resend test sender | Must be a domain verified in Resend |
+| `DEEPSEEK_API_KEY` | empty | Optional AI note; leave empty to skip |
+| `DASHBOARD_URL` | `http://localhost:3000` | Link used in emails |
+| `DB_PATH` | see below | Database file |
+
+Never commit `.env`. It is in `.gitignore`.
+
+## Hosting on Railway
+
+- Node 22 is pinned in `package.json` (`engines`) and `.nvmrc`.
+- **Attach a volume mounted at `/data`.** The database then lives at
+  `<volume>/assistant.db` and survives redeploys. Without a volume the app logs a
+  warning and the database is wiped on every deploy.
+- Set the two required settings in Railway's variables, plus `DASHBOARD_URL`.
+
+## Dashboard
+
+- **15m Setup Pipeline**: per symbol, trend and the current setup (move, entry, stop, targets).
+- **Paper Results**: trades, win rate, average R and max drawdown, for 1:1 and 2:1.
+  A candle that hits both stop and target counts as a **loss**.
+- Market state, opportunities, alert history and the email log.
+
+## Backtest
+
+Runs the **same strategy code** as live over past R_75 data, with spread.
 
 ```bash
-DEEPSEEK_API_KEY=sk-your-key
-TELEGRAM_BOT_TOKEN=123456:ABC-DEF
-TELEGRAM_CHAT_ID=123456789
-WEBHOOK_SECRET=your-random-secret
+npm run backtest
+npm run backtest -- --months 12 --split 0.7 --spread 0.025 --refresh
 ```
 
-### 3. Deploy to Vercel
+- Downloads 15m candles from Deriv (cached in `data/backtest/`, not in git; `--refresh` downloads again).
+- Tests swing sizes 3, 5, 10 and 20, with 1:1 and 2:1 targets.
+- Picks the best setting on the older 70% of the data, then checks it once on the newer 30%.
+- Writes an HTML report with every trade to `data/backtest/report-R_75.html`.
 
-```bash
-npx vercel login
-npx vercel link
-npx vercel env add DEEPSEEK_API_KEY
-npx vercel env add TELEGRAM_BOT_TOKEN
-npx vercel env add TELEGRAM_CHAT_ID
-npx vercel env add WEBHOOK_SECRET
-npx vercel --prod
-```
+**Result on 12 months (Dec 2025 to Dec 2026), spread 0.025%:** swing 5 with 2:1 was
+best on older data (331 trades, +0.18R per trade) but **lost on newer data** (133
+trades, 29% wins, −0.12R per trade, 21R max drawdown). The older result was most
+likely luck. R_75 is a synthetic index whose prices come from a random number
+generator, so this test gives no evidence of a lasting edge. This is not financial
+advice.
 
-Note your deployment URL (e.g., `https://your-project.vercel.app`).
-
-### 4. Configure TradingView
-
-1. Load the enhanced SMC indicator on each symbol (M5 chart).
-2. Create 4 alerts per symbol (Bullish CHOCH, Bearish CHOCH, Bullish BOS, Bearish BOS).
-3. Set the webhook URL to: `https://your-project.vercel.app/api/webhook`
-4. The indicator's `alert()` function builds the JSON payload automatically.
-
-## Project Structure
+## Project layout
 
 ```
-├── api/
-│   └── webhook.js          # Main webhook handler
-├── lib/
-│   ├── config.js           # Configuration & environment
-│   ├── constants.js        # Watchlist, limits, emoji mappings
-│   ├── deepseek.js         # DeepSeek API client
-│   ├── logger.js           # Structured JSON logger
-│   ├── telegram.js         # Telegram Bot API client
-│   └── validators.js       # Webhook payload validation
-├── templates/
-│   └── system-prompt.txt   # DeepSeek system prompt (reference)
-├── .env.example
-├── vercel.json
-└── package.json
+src/
+  index.ts                 start-up, wires price feed → strategy → emails
+  api/derivClient.ts       Deriv WebSocket: history + live 15m candles
+  api/deepseekClient.ts    optional one-sentence AI note
+  engine/strategyEngine.ts the strategy rules (shared by live and backtest)
+  engine/candleManager.ts  per-symbol state, history load and gap fill
+  engine/paperStats.ts     win rate, average R, drawdown
+  notification/            alert building, email template, sending
+  db/                      SQLite tables and repositories
+  server/                  dashboard API
+  backtest/runBacktest.ts  backtest runner
+public/                    dashboard pages
 ```
 
-## Watchlist (10 symbols, M5 only)
+## Old versions
 
-VOLATILITY_75_INDEX, VOLATILITY_75_1S_INDEX, VOLATILITY_50_INDEX,  
-VOLATILITY_30_1S_INDEX, VOLATILITY_25_INDEX, VOLATILITY_25_1S_INDEX,  
-VOLATILITY_15_1S_INDEX, VOLATILITY_10_INDEX, VOLATILITY_10_1S_INDEX,  
-VOLATILITY_100_1S_INDEX
-
-## Signals
-
-Only 4 signal types are processed:
-
-- Bullish CHOCH
-- Bearish CHOCH
-- Bullish BOS
-- Bearish BOS
-
-All other LuxAlgo signals are silently discarded.
-
-## License
-
-Private — For personal use only.
+Earlier engines (the V5 continuation engine, structure and confirmation layers, watch
+tasks), the Google Apps Script version, the Cloudflare worker, the TradingView Pine
+indicator and the old build output were removed from `main`. They are kept on the
+**`archive/old-versions`** branch.
