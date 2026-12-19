@@ -138,20 +138,18 @@ You add ONE short sentence of context to a trading alert. Rules:
 - Output exactly one sentence, plain text, no markdown, no lists.
 - Never state or restate any price, time, or the symbol name.
 - Never say "buy", "sell", "enter", "take this trade", or give a recommendation of any kind.
-- Only comment on: candle/displacement strength relative to recent bars, how many continuation legs deep this run is, or recent volatility.
+- Only comment on: candle/displacement strength relative to recent bars, or recent volatility.
 - If you are not confident you have enough information to say something useful, output exactly: NO_COMMENT
 `.trim();
 
 export async function generateSetupCommentary(
-  event: StructureEvent,
-  fib: FibLevels,
-  recentCandles: Candle[],
-  chainCount: number
+  direction: 'bullish' | 'bearish',
+  recentCandles: Candle[]
 ): Promise<string | null> {
   try {
     const userPrompt = JSON.stringify({
-      direction: event.direction,
-      chainCount,
+      direction,
+      timeframe: '15m',
       recentCandleRanges: recentCandles.slice(-10).map(c => +(c.high - c.low).toFixed(5)),
     });
 

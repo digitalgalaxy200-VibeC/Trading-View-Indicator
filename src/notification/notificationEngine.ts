@@ -25,18 +25,29 @@ export class NotificationEngine {
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
   }
 
+  /**
+   * Send queued "Get ready" / "Entry reached" emails now. Called right after an
+   * alert is queued, and again on every tick as a safety net.
+   */
+  async sendStructureAlertsNow(): Promise<void> {
+    const structureAlerts = this.queue.getPendingStructureAlerts();
+    if (structureAlerts.length === 0) return;
+    this.queue.clearStructureAlerts(); // cleared before any await, so nothing is sent twice
+    for (const alert of structureAlerts) {
+      try {
+        const commentary = (alert as any).__commentary ?? null;
+        const result = await sendStructureAlertEmail(alert, commentary);
+        emailRepository.insert(1, `${alert.kind === 'entry' ? 'Entry reached' : 'Get ready'}: ${alert.subject}`, result.resendId || null, result.success ? 'sent' : 'failed');
+      } catch (err: any) {
+        console.error('Structure alert send failed:', err.message);
+      }
+    }
+  }
+
   private async tick(): Promise<void> {
     try {
-      // ── V5: Structure alerts (LEG_ARMED) — fire immediately, no batching ──
-      const structureAlerts = this.queue.getPendingStructureAlerts();
-      if (structureAlerts.length > 0) {
-        this.queue.clearStructureAlerts();
-        for (const alert of structureAlerts) {
-          // commentary is already attached; send straight to email
-          const commentary = (alert as any).__commentary ?? null;
-          await sendStructureAlertEmail(alert, commentary);
-        }
-      }
+      // ── Strategy alerts — immediate, no batching ──
+      await this.sendStructureAlertsNow();
 
       // ── L3 Opportunities — send immediately ──
       const l3Opps = this.queue.getPendingOpportunities();

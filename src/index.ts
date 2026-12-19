@@ -1,22 +1,37 @@
-import { config } from './config/env';
+import { config, isOnRailway, hasRailwayVolume } from './config/env';
 import { initializeDatabase } from './db/schema';
 import { symbolRepository } from './db/symbolRepository';
 import { eventRepository } from './db/eventRepository';
 import { marketStateRepository } from './db/marketStateRepository';
 import { DerivClient } from './api/derivClient';
 import { CandleManager } from './engine/candleManager';
-import { processCandle, checkEntryFill } from './engine/continuationEngine';
+import { StrategyAction, StrategyParams } from './engine/strategyEngine';
 import { setManagers } from './engine/pipelineState';
 import { AlertQueue } from './notification/alertQueue';
 import { NotificationEngine } from './notification/notificationEngine';
-import { buildStructureAlert } from './notification/structureAlertBuilder';
+import { buildSetupAlert, buildEntryAlert } from './notification/structureAlertBuilder';
 import { generateSetupCommentary } from './api/deepseekClient';
 import { startServer } from './server/app';
-import { Candle, EngineAction } from './types';
+import { paperTradeRepository } from './db/paperTradeRepository';
+
+// Alerts only: nothing in this system places, modifies or closes trades.
+
+const params: StrategyParams = {
+  swingSize: config.pivotLength,
+  entryRetrace: config.entryRetracePct / 100,
+  stopBuffer: config.stopBufferPct / 100,
+  spread: config.spreadPct / 100,
+};
 
 console.log('============================================');
-console.log('🚀 Continuation Engine v5 Starting...');
-console.log(`Tracking ${config.symbols.length} Symbols: ${config.symbols.join(', ')}`);
+console.log('🚀 15m Continuation Engine starting (alerts only)');
+console.log(`Symbols: ${config.symbols.join(', ')}`);
+console.log(`Swing size: ${params.swingSize} candles each side | Entry: ${config.entryRetracePct}% pullback | Stop buffer: ${config.stopBufferPct}% of move | Spread: ${config.spreadPct}% of price`);
+console.log(`Database: ${config.dbPath}`);
+if (isOnRailway && !hasRailwayVolume && !process.env.DB_PATH) {
+  console.warn('⚠️  No Railway volume attached: the database will be ERASED on every redeploy.');
+  console.warn('    Fix: Railway → this service → Volumes → add a volume mounted at /data.');
+}
 console.log('============================================');
 
 initializeDatabase();
@@ -27,104 +42,96 @@ notificationEngine.start();
 
 const derivClient = new DerivClient();
 const managers = new Map<string, CandleManager>();
-
-// Per-symbol 5m candle buffer — used to feed the commentary generator
-const recentCandles5m = new Map<string, Candle[]>();
-
-for (const symbol of config.symbols) {
-  managers.set(symbol, new CandleManager(symbol, config.pivotLength));
-  recentCandles5m.set(symbol, []);
-}
-
-// Expose to dashboard API
+for (const symbol of config.symbols) managers.set(symbol, new CandleManager(symbol, params));
 setManagers(managers);
 
-// ── Log engine actions to DB (for dashboard/stats) ─────────────────────────
-function logAction(symbol: string, action: EngineAction): void {
+const fmt = (n: number) => n.toFixed(2);
+
+function handleActions(symbol: string, actions: StrategyAction[]): void {
+  const manager = managers.get(symbol)!;
+  for (const a of actions) {
+    switch (a.kind) {
+      case 'SWING':
+        break;
+
+      case 'BREAK':
+        console.log(`[${symbol}] ${a.direction} break${a.valid ? '' : ' (no setup)'}: ${a.reason}`);
+        break;
+
+      case 'SETUP_READY': {
+        const s = a.setup;
+        console.log(`[${symbol}] SETUP READY ${s.direction}: move ${fmt(s.startPrice)} → ${fmt(s.extremePrice)}, entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, T1 ${fmt(s.target1)}, T2 ${fmt(s.target2)}`);
+        logBreakToDb(symbol, a);
+        const alert = buildSetupAlert(s, config.entryRetracePct);
+        // Email 1 "Get ready". The AI note has a 4s limit and never blocks the email.
+        generateSetupCommentary(s.direction, manager.getState().candles.slice(-50))
+          .then(commentary => { (alert as any).__commentary = commentary; })
+          .catch(() => {})
+          .finally(() => { alertQueue.pushStructureAlert(alert); notificationEngine.sendStructureAlertsNow(); });
+        break;
+      }
+
+      case 'SETUP_CANCELLED':
+        console.log(`[${symbol}] Setup cancelled (${a.setup.direction}, entry ${fmt(a.setup.entry)}): ${a.reason}`);
+        break;
+
+      case 'ENTRY_REACHED':
+        console.log(`[${symbol}] ENTRY REACHED ${a.trade.direction} at ${fmt(a.price)}: entry ${fmt(a.trade.entry)}, stop ${fmt(a.trade.stop)}, T1 ${fmt(a.trade.target1)}, T2 ${fmt(a.trade.target2)}`);
+        // Email 2 "Entry reached": sent straight away, no AI note (speed matters here)
+        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct));
+        notificationEngine.sendStructureAlertsNow();
+        paperTradeRepository.insert(a.trade);
+        break;
+
+      case 'TRADE_RESULT':
+        console.log(`[${symbol}] Paper result ${a.target === 1 ? '1:1' : '2:1'}: ${a.result.toUpperCase()} at ${fmt(a.price)}`);
+        paperTradeRepository.settle(a.trade.setupId, a.target, a.result, a.time);
+        break;
+    }
+  }
+}
+
+function logBreakToDb(symbol: string, a: Extract<StrategyAction, { kind: 'SETUP_READY' }>): void {
   const symbolId = symbolRepository.getId(symbol);
   if (!symbolId) return;
-
-  const trendAfter = action.kind === 'CHOCH_WARNING' || action.kind === 'LEG_ARMED'
-    ? action.event.direction.toUpperCase()
-    : action.trade.direction.toUpperCase();
-
-  const price = action.kind === 'CHOCH_WARNING' || action.kind === 'LEG_ARMED'
-    ? action.event.price
-    : action.trade.entry;
-
-  const isChoch = action.kind === 'CHOCH_WARNING';
-
-  marketStateRepository.upsert(symbolId, trendAfter, price, isChoch);
-
-  // Save structural events (BOS/CHoCH) to events table for the dashboard
-  if (action.kind === 'CHOCH_WARNING' || action.kind === 'LEG_ARMED') {
-    eventRepository.insert({
-      symbol,
-      event: action.event.type === 'CHOCH'
-        ? (action.event.direction === 'bullish' ? 'Bullish CHoCH' : 'Bearish CHoCH')
-        : (action.event.direction === 'bullish' ? 'Bullish BOS' : 'Bearish BOS'),
-      direction: trendAfter as any,
-      price: action.event.price,
-      pivotLevel: action.event.leg.originPrice,
-      trendBefore: trendAfter === 'BULLISH' ? 'BEARISH' : 'BULLISH',
-      trendAfter: trendAfter as any,
-      candleEpoch: action.event.time / 1000,
-    }, symbolId);
-  }
+  const s = a.setup;
+  const dir = s.direction === 'bullish' ? 'BULLISH' : 'BEARISH';
+  marketStateRepository.upsert(symbolId, dir, s.brokenSwing.price, false);
+  eventRepository.insert({
+    symbol,
+    event: s.direction === 'bullish' ? 'Bullish BOS' : 'Bearish BOS',
+    direction: dir,
+    price: s.brokenSwing.price,
+    pivotLevel: s.startPrice,
+    trendBefore: dir,
+    trendAfter: dir,
+    candleEpoch: s.breakTime / 1000,
+  } as any, symbolId);
 }
 
 derivClient.onHistory((symbol, timeframe, candles) => {
+  if (timeframe !== '15m') return;
   const manager = managers.get(symbol);
-  if (manager) manager.initializeHistory(timeframe, candles);
+  if (!manager) return;
+  const { actions, silent } = manager.initializeHistory(candles);
+  if (!silent) return handleActions(symbol, actions);
+  // Startup replay: no emails. Only settle saved paper trades whose stop/target was hit while offline.
+  for (const a of actions) {
+    if (a.kind === 'TRADE_RESULT' && paperTradeRepository.exists(a.trade.setupId)) {
+      paperTradeRepository.settle(a.trade.setupId, a.target, a.result, a.time);
+    }
+  }
 });
 
 derivClient.onCandleClosed((symbol, timeframe, candle) => {
+  if (timeframe !== '15m') return;
   const manager = managers.get(symbol);
-  if (!manager) return;
+  if (manager) handleActions(symbol, manager.onCandleClosed(candle));
+});
 
-  // Keep 5m buffer for commentary
-  if (timeframe === '5m') {
-    const buf = recentCandles5m.get(symbol) || [];
-    buf.push(candle);
-    if (buf.length > 50) buf.shift();
-    recentCandles5m.set(symbol, buf);
-  }
-
-  const res = manager.onNewCandleClosed(timeframe, candle);
-  if (!res) return;
-
-  if (timeframe === '5m') {
-    const htfBias = manager.getHtfState().bias;
-    const ltfState = manager.getLtfState();
-
-    const { actions: processActions } = processCandle(ltfState, candle, res.event, htfBias);
-    const fillActions = checkEntryFill(ltfState, candle);
-
-    for (const action of [...processActions, ...fillActions]) {
-      // Log EVERY action to DB for the dashboard
-      logAction(symbol, action);
-
-      // Only LEG_ARMED triggers a notification email
-      if (action.kind === 'LEG_ARMED') {
-        const alert = buildStructureAlert(action.event, action.fib);
-        const candles = recentCandles5m.get(symbol) || [];
-        const chainCount = ltfState.trade?.chainCount ?? 1;
-
-        // Fire commentary and alert in parallel — alert is never gated on AI
-        generateSetupCommentary(action.event, action.fib, candles, chainCount)
-          .then(commentary => {
-            // Attach commentary to the alert object for notificationEngine to pick up
-            (alert as any).__commentary = commentary;
-            alertQueue.pushStructureAlert(alert);
-          })
-          .catch(() => {
-            // AI failed — still send the alert immediately without commentary
-            alertQueue.pushStructureAlert(alert);
-          });
-      }
-      // CHOCH_WARNING, TRADE_ENTERED, TARGET_HIT, STOP_HIT → DB only, no email
-    }
-  }
+derivClient.onTick((symbol, price, time, candleTime) => {
+  const manager = managers.get(symbol);
+  if (manager) handleActions(symbol, manager.onTick(price, time, candleTime));
 });
 
 derivClient.connect();

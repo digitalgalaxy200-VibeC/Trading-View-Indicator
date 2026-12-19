@@ -8,6 +8,8 @@ import { symbolRepository } from '../../db/symbolRepository';
 import { profileRepository } from '../../db/profileRepository';
 import { opportunityRepository } from '../../db/opportunityRepository';
 import { getManagers } from '../../engine/pipelineState';
+import { paperTradeRepository } from '../../db/paperTradeRepository';
+import { computeStats } from '../../engine/paperStats';
 
 export const stateRoutes = Router();
 
@@ -143,25 +145,47 @@ stateRoutes.post('/profile', (req: Request, res: Response) => {
   }
 });
 
+// Paper results: every entry reached live, settled by live ticks
+// (a candle that touches both stop and target counts as a loss).
+stateRoutes.get('/paper', (_req: Request, res: Response) => {
+  try {
+    const rows = paperTradeRepository.all();
+    const closed = (k: 1 | 2) => rows
+      .filter(r => (k === 1 ? r.result1 : r.result2) !== 'open')
+      .map(r => ({ result: (k === 1 ? r.result1 : r.result2) as 'win' | 'loss', closedTime: (k === 1 ? r.closed_time1 : r.closed_time2) || 0 }));
+    res.json({
+      stats1: computeStats(closed(1), 1),
+      stats2: computeStats(closed(2), 2),
+      open: rows.filter(r => r.result1 === 'open' || r.result2 === 'open').length,
+      trades: rows.slice(0, 50),
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // V5: Pipeline State
 stateRoutes.get('/pipeline', (_req: Request, res: Response) => {
   try {
     const managers = getManagers();
     if (!managers) return res.json([]);
-    const stages: Record<string, string> = { IDLE: 'Idle', CHOCH_WARN: 'Phase 1: CHOCH Seen', ARMED: 'Phase 2: BOS Armed', IN_TRADE: 'Phase 3: In Trade' };
     const rows: any[] = [];
     for (const [symbol, m] of managers) {
-      const htf = m.getHtfState();
-      const ltf = m.getLtfState();
+      const s = m.getState();
+      const su = s.setup;
       rows.push({
         symbol,
-        bias15m: htf.bias,
-        stage: ltf.stage,
-        stageLabel: stages[ltf.stage] || ltf.stage,
-        direction: ltf.leg?.direction || null,
-        fib50: ltf.fib?.entry || null,
-        fib0: ltf.fib?.stop || null,
-        fib100: ltf.fib?.target || null,
+        trend15m: s.trend,
+        stage: su ? 'WAITING_ENTRY' : 'WATCHING',
+        stageLabel: su ? 'Waiting for entry' : 'Watching',
+        direction: su?.direction || null,
+        start: su?.startPrice ?? null,
+        extreme: su?.extremePrice ?? null,
+        entry: su?.entry ?? null,
+        stop: su?.stop ?? null,
+        target1: su?.target1 ?? null,
+        target2: su?.target2 ?? null,
+        openPaperTrades: s.openTrades.length,
       });
     }
     res.json(rows);

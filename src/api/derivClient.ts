@@ -4,11 +4,14 @@ import { Candle } from '../types';
 
 type HistoryCallback = (symbol: string, timeframe: string, candles: Candle[]) => void;
 type CandleCallback = (symbol: string, timeframe: string, candle: Candle) => void;
+/** Every live price update: price, tick time (ms), and open time (ms) of the candle it belongs to. */
+type TickCallback = (symbol: string, price: number, time: number, candleTime: number) => void;
 
 export class DerivClient {
   private ws: WebSocket | null = null;
   private historyCb: HistoryCallback | null = null;
   private candleCb: CandleCallback | null = null;
+  private tickCb: TickCallback | null = null;
   private reconnectDelay = 1000;
   private maxReconnectDelay = 30000;
 
@@ -17,17 +20,18 @@ export class DerivClient {
 
   onHistory(cb: HistoryCallback): void { this.historyCb = cb; }
   onCandleClosed(cb: CandleCallback): void { this.candleCb = cb; }
+  onTick(cb: TickCallback): void { this.tickCb = cb; }
 
   connect(): void {
     console.log(`Connecting to Deriv WebSocket...`);
-    this.ws = new WebSocket('wss://ws.binaryws.com/websockets/v3?app_id=1089');
+    this.ws = new WebSocket(config.derivWsUrl);
 
     this.ws.on('open', () => {
       console.log('Deriv WebSocket connected.');
       this.reconnectDelay = 1000;
 
+      // 15m candles only (history + live). The strategy no longer uses 5m.
       for (const symbol of config.symbols) {
-        // Subscribe to 15m (900)
         this.ws!.send(JSON.stringify({
           ticks_history: symbol,
           style: 'candles',
@@ -36,16 +40,7 @@ export class DerivClient {
           end: 'latest',
           subscribe: 1,
         }));
-        
-        // Subscribe to 5m (300)
-        this.ws!.send(JSON.stringify({
-          ticks_history: symbol,
-          style: 'candles',
-          granularity: 300,
-          count: 300, 
-          end: 'latest',
-          subscribe: 1,
-        }));
+
       }
     });
 
@@ -132,6 +127,11 @@ export class DerivClient {
       } else {
         // Update the current tracked candle with the latest live data
         this.currentCandles.set(key, liveCandle);
+      }
+
+      // Live price, after any candle-close handling above
+      if (this.tickCb) {
+        this.tickCb(symbol, liveCandle.close, (ohlc.epoch ?? ohlc.open_time) * 1000, liveCandle.time);
       }
     }
   }

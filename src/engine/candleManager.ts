@@ -1,65 +1,66 @@
-import { Candle, ContinuationState, StructureEvent } from '../types';
-import { createStructureState, updateStructure } from './structureEngine';
+import { Candle } from '../types';
+import {
+  StrategyAction, StrategyParams, StrategyState,
+  createStrategyState, onCandleClose, onPrice, processHistoricalCandle,
+} from './strategyEngine';
 
+/**
+ * One per symbol. Feeds 15m candles and live prices into the strategy engine.
+ */
 export class CandleManager {
-  private candles15m: Candle[] = [];
-  private candles5m: Candle[] = [];
-  
-  private state15m: ContinuationState;
-  private state5m: ContinuationState;
-  
-  private pivotLen: number;
+  private state: StrategyState;
+  private loaded = false;
 
-  constructor(symbol: string, pivotLen: number) {
-    this.pivotLen = pivotLen;
-    this.state15m = createStructureState(symbol, '15m');
-    this.state5m = createStructureState(symbol, '5m');
+  constructor(private symbol: string, private params: StrategyParams) {
+    this.state = createStrategyState(symbol);
   }
 
-  getHtfState(): ContinuationState {
-    return this.state15m;
+  getState(): StrategyState {
+    return this.state;
   }
 
-  getLtfState(): ContinuationState {
-    return this.state5m;
+  getParams(): StrategyParams {
+    return this.params;
   }
 
-  initializeHistory(timeframe: string, historicalCandles: Candle[]): void {
-    const sorted = historicalCandles.sort((a, b) => a.time - b.time);
-    
-    if (timeframe === '15m') {
-      this.candles15m = sorted;
-      // Replay history
-      for (let i = this.pivotLen + 1; i <= this.candles15m.length; i++) {
-        const slice = this.candles15m.slice(0, i);
-        const { state } = updateStructure(this.state15m, slice, this.pivotLen);
-        this.state15m = state;
-      }
-    } else if (timeframe === '5m') {
-      this.candles5m = sorted;
-      // Replay history
-      for (let i = this.pivotLen + 1; i <= this.candles5m.length; i++) {
-        const slice = this.candles5m.slice(0, i);
-        const { state } = updateStructure(this.state5m, slice, this.pivotLen);
-        this.state5m = state;
-      }
-    }
+  /** True once past 15m candles are loaded, so trend and any waiting setup are known. */
+  isReady(): boolean {
+    return this.loaded;
   }
 
-  onNewCandleClosed(timeframe: string, candle: Candle): { state: ContinuationState, event: StructureEvent | null } | null {
-    if (timeframe === '15m') {
-      this.candles15m.push(candle);
-      if (this.candles15m.length > 300) this.candles15m = this.candles15m.slice(-300);
-      const res = updateStructure(this.state15m, this.candles15m, this.pivotLen);
-      this.state15m = res.state;
-      return res; // We only care about bias from HTF, but returning event is fine
-    } else if (timeframe === '5m') {
-      this.candles5m.push(candle);
-      if (this.candles5m.length > 300) this.candles5m = this.candles5m.slice(-300);
-      const res = updateStructure(this.state5m, this.candles5m, this.pivotLen);
-      this.state5m = res.state;
-      return res; // LTF event drives continuation Engine
-    }
-    return null;
+  /**
+   * Past 15m candles from Deriv (startup and every reconnect).
+   * First load: replayed silently to rebuild swings, trend and any waiting setup.
+   * Reconnect: only candles missed while disconnected are processed, and their
+   * actions are returned so alerts still go out.
+   */
+  initializeHistory(historicalCandles: Candle[]): { actions: StrategyAction[]; silent: boolean } {
+    const sorted = [...historicalCandles].sort((a, b) => a.time - b.time);
+    const firstLoad = !this.loaded;
+    const lastTime = this.state.candles[this.state.candles.length - 1]?.time ?? 0;
+    const toProcess = firstLoad ? sorted : sorted.filter(c => c.time > lastTime);
+
+    const actions: StrategyAction[] = [];
+    for (const c of toProcess) actions.push(...processHistoricalCandle(this.state, c, this.params));
+    this.loaded = true;
+
+    const s = this.state;
+    console.log(
+      `[${this.symbol}] 15m history ${firstLoad ? 'loaded' : 'gap-filled'}: ${toProcess.length} candles → trend ${s.trend.toUpperCase()}` +
+      ` | swing highs ${s.swingHighs.length}, lows ${s.swingLows.length}` +
+      ` | waiting setup: ${s.setup ? `${s.setup.direction} entry ${s.setup.entry.toFixed(2)}` : 'none'}`
+    );
+    // First load: silent (no emails), but the caller may still settle saved paper trades.
+    return { actions, silent: firstLoad };
+  }
+
+  onCandleClosed(candle: Candle): StrategyAction[] {
+    if (!this.loaded) return [];
+    return onCandleClose(this.state, candle, this.params);
+  }
+
+  onTick(price: number, time: number, candleTime: number): StrategyAction[] {
+    if (!this.loaded) return [];
+    return onPrice(this.state, price, time, candleTime, this.params);
   }
 }

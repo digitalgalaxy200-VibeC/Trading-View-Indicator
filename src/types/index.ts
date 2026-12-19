@@ -196,7 +196,7 @@ export interface StructureEvent {
 
 export type ContinuationStage =
   | 'IDLE'          // no active bias-aligned setup
-  | 'CHOCH_WARN'     // CHoCH seen, watching for confirming BOS
+  | 'CHOCH_WARN'     // no longer set: a CHoCH now cancels any setup and returns to IDLE
   | 'ARMED'          // BOS confirmed, leg + fib set, waiting for 50% retrace
   | 'IN_TRADE';      // entry filled, waiting for TP or SL
 
@@ -230,4 +230,5 @@ export type EngineAction =
   | { kind: 'LEG_ARMED'; event: StructureEvent; fib: FibLevels }
   | { kind: 'TRADE_ENTERED'; trade: ActiveTrade }
   | { kind: 'TARGET_HIT'; trade: ActiveTrade; price: number; time: number }
-  | { kind: 'STOP_HIT'; trade: ActiveTrade; price: number; time: number };
+  | { kind: 'STOP_HIT'; trade: ActiveTrade; price: number; time: number }
+  | { kind: 'SETUP_CANCELLED'; reason: string; leg: Leg; fib: FibLevels; time: number };

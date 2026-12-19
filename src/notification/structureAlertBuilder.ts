@@ -1,44 +1,114 @@
-import { FibLevels, StructureEvent } from '../types';
+import { PaperTrade, Setup } from '../engine/strategyEngine';
 
+export const ZONE_REMINDER = 'Check for a demand/supply zone near the entry before you trade.';
+
+/**
+ * The two alert emails:
+ *  - 'ready': a 15m break is confirmed, with the planned levels.
+ *  - 'entry': price reached the 70% entry, with the final levels.
+ */
 export interface StructureAlert {
+  kind: 'ready' | 'entry';
   symbol: string;
   direction: 'bullish' | 'bearish';
   subject: string;
-  message: string;
-  bosPrice: number;
-  bosTime: number;
-  entry: number;
+  message: string;        // plain-text version of the email
+  bosPrice: number;       // the swing level that was broken
+  bosTime: number;        // open time of the 15m candle that closed through it
+  startPrice: number;     // the low (high) that started the move
+  extremePrice: number;   // the new high (low): so far ('ready') or final ('entry')
+  entry: number;          // 70% pullback level: planned ('ready') or final ('entry')
   stop: number;
-  target: number;
+  target: number;         // 1:1
+  target2: number;        // 2:1
+  reachedPrice?: number;  // 'entry' only: live price that reached the entry
+  reachedTime?: number;   // 'entry' only
   rr: number;
 }
 
-export function buildStructureAlert(event: StructureEvent, fib: FibLevels): StructureAlert {
-  const dirLabel = event.direction === 'bullish' ? 'Bullish' : 'Bearish';
-  const orderType = event.direction === 'bullish' ? 'Buy Limit' : 'Sell Limit';
-  const bosTimeStr = new Date(event.time).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+const f = (n: number) => n.toFixed(2);
+const utc = (t: number) => new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
-  const subject = `${event.symbol} — ${dirLabel} BOS, entry near ${fib.entry.toFixed(2)}`;
+function words(dir: 'bullish' | 'bearish') {
+  const bull = dir === 'bullish';
+  return {
+    side: bull ? 'Buy' : 'Sell',
+    dirLabel: bull ? 'Bullish' : 'Bearish',
+    order: bull ? 'Buy Limit' : 'Sell Limit',
+    hl: bull ? 'high' : 'low',
+    startWord: bull ? 'low' : 'high',
+    beyond: bull ? 'above' : 'below',
+  };
+}
+
+/** Email 1: "Get ready" — break confirmed, planned levels. */
+export function buildSetupAlert(setup: Setup, entryRetracePct: number): StructureAlert {
+  const w = words(setup.direction);
+  const subject = `Get ready: ${setup.symbol} ${w.side.toLowerCase()} setup — planned entry ${f(setup.entry)}`;
 
   const message =
-    `${dirLabel} break of structure on ${event.symbol}.\n` +
-    `Broke at ${event.price.toFixed(2)} — ${bosTimeStr}.\n\n` +
-    `Possible entry: up to the 50% level at ${fib.entry.toFixed(2)}.\n` +
-    `Reference stop: ${fib.stop.toFixed(2)}\n` +
-    `Reference target: ${fib.target.toFixed(2)} (1R)\n\n` +
-    `Setup notice only. Review the chart yourself and place a ${orderType} ` +
-    `at the price you're comfortable with — no auto-entry, no auto-stop.`;
+    `GET READY — ${setup.symbol} ${w.dirLabel.toLowerCase()} 15m break confirmed.\n\n` +
+    `The 15m candle that opened ${utc(setup.breakTime)} closed ${w.beyond} the swing ${w.hl} at ${f(setup.brokenSwing.price)}.\n` +
+    `Move: ${f(setup.startPrice)} → ${f(setup.extremePrice)} so far.\n\n` +
+    `Planned entry (${entryRetracePct}%): ${f(setup.entry)}\n` +
+    `Stop: ${f(setup.stop)}\n` +
+    `Target 1:1: ${f(setup.target1)}\n` +
+    `Target 2:1: ${f(setup.target2)}\n\n` +
+    `These levels move while price keeps making a new ${w.hl}. You'll get an "Entry reached" email with the final levels.\n` +
+    `The setup is cancelled if a 15m candle closes ${w.beyond === 'above' ? 'below' : 'above'} ${f(setup.startPrice)} first, or a newer break replaces it.\n\n` +
+    `${ZONE_REMINDER}\n\n` +
+    `Alert only. Nothing has been ordered.`;
 
   return {
-    symbol: event.symbol,
-    direction: event.direction,
+    kind: 'ready',
+    symbol: setup.symbol,
+    direction: setup.direction,
     subject,
     message,
-    bosPrice: event.price,
-    bosTime: event.time,
-    entry: fib.entry,
-    stop: fib.stop,
-    target: fib.target,
-    rr: fib.rr,
+    bosPrice: setup.brokenSwing.price,
+    bosTime: setup.breakTime,
+    startPrice: setup.startPrice,
+    extremePrice: setup.extremePrice,
+    entry: setup.entry,
+    stop: setup.stop,
+    target: setup.target1,
+    target2: setup.target2,
+    rr: 1,
+  };
+}
+
+/** Email 2: "Entry reached" — price is at the 70% level, final levels. */
+export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number): StructureAlert {
+  const w = words(trade.direction);
+  const subject = `Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}`;
+
+  const message =
+    `ENTRY REACHED — ${trade.symbol} ${w.side.toLowerCase()} setup.\n\n` +
+    `Price reached the ${entryRetracePct}% level at ${utc(time)} (price ${f(price)}).\n\n` +
+    `Final entry: ${f(trade.entry)}\n` +
+    `Stop: ${f(trade.stop)}\n` +
+    `Target 1:1: ${f(trade.target1)}\n` +
+    `Target 2:1: ${f(trade.target2)}\n\n` +
+    `Move measured: ${f(setup.startPrice)} → ${f(setup.extremePrice)} (final). Break of ${f(setup.brokenSwing.price)} on the 15m candle that opened ${utc(setup.breakTime)}.\n\n` +
+    `${ZONE_REMINDER}\n\n` +
+    `Alert only. Nothing has been ordered. Check the chart and decide yourself whether to place a ${w.order}.`;
+
+  return {
+    kind: 'entry',
+    symbol: trade.symbol,
+    direction: trade.direction,
+    subject,
+    message,
+    bosPrice: setup.brokenSwing.price,
+    bosTime: setup.breakTime,
+    startPrice: setup.startPrice,
+    extremePrice: setup.extremePrice,
+    entry: trade.entry,
+    stop: trade.stop,
+    target: trade.target1,
+    target2: trade.target2,
+    reachedPrice: price,
+    reachedTime: time,
+    rr: 1,
   };
 }

@@ -117,9 +117,9 @@ INSERT OR IGNORE INTO trading_profile (id, content) VALUES (1, 'I use Smart Mone
 
 -- V4: Opportunity Engine
 
-DROP TABLE IF EXISTS opportunities;
 
-CREATE TABLE opportunities (
+
+CREATE TABLE IF NOT EXISTS opportunities (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     symbol_id           INTEGER NOT NULL REFERENCES symbols(id),
     type                TEXT NOT NULL CHECK (type IN ('REVERSAL','CONTINUATION')),
@@ -136,6 +136,23 @@ CREATE TABLE opportunities (
 
 CREATE INDEX IF NOT EXISTS idx_opps_status  ON opportunities(status);
 CREATE INDEX IF NOT EXISTS idx_opps_symbol  ON opportunities(symbol_id);
+
+-- 15m strategy: paper results (what would have happened; nothing is ordered)
+CREATE TABLE IF NOT EXISTS paper_trades (
+    setup_id      TEXT    PRIMARY KEY,
+    symbol        TEXT    NOT NULL,
+    direction     TEXT    NOT NULL,
+    entry         REAL    NOT NULL,
+    stop          REAL    NOT NULL,
+    target1       REAL    NOT NULL,
+    target2       REAL    NOT NULL,
+    entry_time    INTEGER NOT NULL,
+    result1       TEXT    NOT NULL DEFAULT 'open',
+    result2       TEXT    NOT NULL DEFAULT 'open',
+    closed_time1  INTEGER,
+    closed_time2  INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_paper_entry ON paper_trades(entry_time);
 `;
 
 const DEFAULT_SYMBOLS: { ticker: string; label: string }[] = [

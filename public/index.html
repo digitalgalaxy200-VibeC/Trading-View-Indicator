@@ -517,13 +517,27 @@
   <!-- Pipeline -->
   <div class="section">
     <div class="section-header">
-      <div class="section-title">Continuation Pipeline</div>
+      <div class="section-title">15m Setup Pipeline</div>
       <div class="section-badge" id="pipe-ct">—</div>
     </div>
     <table id="pipeline-table" style="width:100%;font-size:12px;">
-      <thead><tr><th>Symbol</th><th>15m Bias</th><th>Stage</th><th>Direction</th><th>Entry (50%)</th><th>Stop (0%)</th><th>Target (100%)</th></tr></thead>
-      <tbody><tr><td colspan="7" style="padding:20px;color:var(--muted);text-align:center;">Loading...</td></tr></tbody>
+      <thead><tr><th>Symbol</th><th>15m Trend</th><th>Stage</th><th>Direction</th><th>Move</th><th>Entry (70%)</th><th>Stop</th><th>Target 1:1</th><th>Target 2:1</th></tr></thead>
+      <tbody><tr><td colspan="9" style="padding:20px;color:var(--muted);text-align:center;">Loading...</td></tr></tbody>
     </table>
+  </div>
+
+  <!-- Paper results -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Paper Results (what would have happened · nothing is ordered)</div>
+      <div class="section-badge" id="paper-ct">—</div>
+    </div>
+    <div id="paper-summary" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:13px;"></div>
+    <table id="paper-table" style="width:100%;font-size:12px;">
+      <thead><tr><th>Entry reached (UTC)</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Stop</th><th>1:1</th><th>Result 1:1</th><th>2:1</th><th>Result 2:1</th></tr></thead>
+      <tbody><tr><td colspan="9" style="padding:20px;color:var(--muted);text-align:center;">Loading...</td></tr></tbody>
+    </table>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px;">Settled on live prices in the order they happen, with spread. If one candle touches both the stop and a target and the order can't be seen, it counts as a loss.</div>
   </div>
 
   <!-- Alert History -->
@@ -846,20 +860,45 @@ async function loadPipeline() {
     const data = await res.json();
     document.getElementById('pipe-ct').textContent = data.length + ' symbols';
     if (!data.length) {
-      document.querySelector('#pipeline-table tbody').innerHTML = '<tr><td colspan="7" style="padding:20px;color:var(--muted);text-align:center;">No pipeline data yet</td></tr>';
+      document.querySelector('#pipeline-table tbody').innerHTML = '<tr><td colspan="9" style="padding:20px;color:var(--muted);text-align:center;">No pipeline data yet</td></tr>';
       return;
     }
-    const stageColors = { IDLE: '#64748b', CHOCH_WARN: '#f59e0b', ARMED: '#3b82f6', IN_TRADE: '#10b981' };
+    const stageColors = { WATCHING: '#64748b', WAITING_ENTRY: '#3b82f6' };
+    const n = v => v == null ? '—' : v.toFixed(2);
     document.querySelector('#pipeline-table tbody').innerHTML = data.map(r => `
       <tr>
         <td style="font-weight:bold;color:#fff">${r.symbol}</td>
-        <td class="${r.bias15m==='bullish'?'bull':'bear'}">${r.bias15m.toUpperCase()}</td>
+        <td class="${r.trend15m==='bullish'?'bull':r.trend15m==='bearish'?'bear':''}">${r.trend15m.toUpperCase()}</td>
         <td><span style="background:${stageColors[r.stage]};color:#fff;padding:2px 8px;border-radius:4px;font-size:10px">${r.stageLabel}</span></td>
         <td>${r.direction||'—'}</td>
-        <td>${r.fib50?.toFixed(2)||'—'}</td>
-        <td>${r.fib0?.toFixed(2)||'—'}</td>
-        <td>${r.fib100?.toFixed(2)||'—'}</td>
+        <td>${r.start==null?'—':n(r.start)+' → '+n(r.extreme)}</td>
+        <td>${n(r.entry)}</td>
+        <td>${n(r.stop)}</td>
+        <td>${n(r.target1)}</td>
+        <td>${n(r.target2)}</td>
       </tr>`).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function loadPaper() {
+  try {
+    const res = await fetch(API + '/paper');
+    const d = await res.json();
+    const box = (label, s, k) => `<div style="background:var(--card,#111827);border:1px solid var(--border,#1e2d45);border-radius:8px;padding:10px 14px;min-width:220px;">
+      <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">${label}</div>
+      <div><b>${s.trades}</b> trades · win rate <b>${(s.winRate*100).toFixed(0)}%</b></div>
+      <div>avg <b>${s.avgR>=0?'+':''}${s.avgR.toFixed(2)}R</b> · total ${s.totalR>=0?'+':''}${s.totalR.toFixed(1)}R · max drawdown ${s.maxDrawdownR.toFixed(1)}R</div></div>`;
+    document.getElementById('paper-summary').innerHTML = box('Target 1:1', d.stats1) + box('Target 2:1', d.stats2);
+    document.getElementById('paper-ct').textContent = d.open + ' open';
+    const tb = document.querySelector('#paper-table tbody');
+    if (!d.trades.length) { tb.innerHTML = '<tr><td colspan="9" style="padding:20px;color:var(--muted);text-align:center;">No entries reached yet</td></tr>'; return; }
+    const col = r => r==='win' ? 'bull' : r==='loss' ? 'bear' : '';
+    tb.innerHTML = d.trades.map(t => `<tr>
+      <td>${new Date(t.entry_time).toISOString().replace('T',' ').slice(0,16)}</td><td style="font-weight:bold;color:#fff">${t.symbol}</td>
+      <td class="${t.direction==='bullish'?'bull':'bear'}">${t.direction==='bullish'?'BUY':'SELL'}</td>
+      <td>${t.entry.toFixed(2)}</td><td>${t.stop.toFixed(2)}</td>
+      <td>${t.target1.toFixed(2)}</td><td class="${col(t.result1)}">${t.result1.toUpperCase()}</td>
+      <td>${t.target2.toFixed(2)}</td><td class="${col(t.result2)}">${t.result2.toUpperCase()}</td></tr>`).join('');
   } catch(e) { console.error(e); }
 }
 
@@ -974,7 +1013,7 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
 });
 
 async function loadAll() {
-  await Promise.all([loadStats(), loadState(), loadPipeline(), loadOpportunities(), fetchAlerts(), fetchEmails()]);
+  await Promise.all([loadStats(), loadState(), loadPipeline(), loadPaper(), loadOpportunities(), fetchAlerts(), fetchEmails()]);
   document.getElementById('last-updated').textContent = 'Updated ' + new Date().toISOString().substring(11,19) + ' UTC';
   initLatestTimestamp();
 }
@@ -1036,6 +1075,8 @@ loadAll();
 setInterval(() => {
   loadStats();
   loadState();
+  loadPipeline();
+  loadPaper();
 }, 60000);
 setInterval(pollForNewAlerts, 10000); // Check for new alerts every 10 seconds
 

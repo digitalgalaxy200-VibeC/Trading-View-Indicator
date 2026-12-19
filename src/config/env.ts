@@ -1,5 +1,8 @@
 import dotenv from 'dotenv';
+import path from 'path';
 dotenv.config();
+
+// Every setting the code reads is listed here, and in the same order in .env.example.
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -11,37 +14,72 @@ function optionalEnv(name: string, fallback: string): string {
   return process.env[name] || fallback;
 }
 
+function optionalInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const n = parseInt(raw, 10);
+  if (!Number.isFinite(n) || n < 1) throw new Error(`${name} must be a whole number of 1 or more (got "${raw}")`);
+  return n;
+}
+
+function optionalNumber(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const n = parseFloat(raw);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`${name} must be a number of 0 or more (got "${raw}")`);
+  return n;
+}
+
+/**
+ * Where the SQLite database lives.
+ * 1. DB_PATH, if set.
+ * 2. On Railway with a volume attached: <volume mount path>/assistant.db (survives redeploys).
+ * 3. Otherwise ./data/assistant.db (fine locally; erased on every Railway redeploy).
+ */
+function resolveDbPath(): string {
+  if (process.env.DB_PATH) return process.env.DB_PATH;
+  if (process.env.RAILWAY_VOLUME_MOUNT_PATH) {
+    return path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH, 'assistant.db');
+  }
+  return './data/assistant.db';
+}
+
+export const isOnRailway = !!(process.env.RAILWAY_ENVIRONMENT_NAME || process.env.RAILWAY_PROJECT_ID);
+export const hasRailwayVolume = !!process.env.RAILWAY_VOLUME_MOUNT_PATH;
+
 export const config = {
-  // ── Deriv ──
-  symbols: (optionalEnv('SYMBOLS', 'R_75,R_50,R_25,R_10,1HZ75V,1HZ50V,1HZ25V,1HZ15V,1HZ10V,1HZ30V,1HZ100V'))
+  // ── Market data (Deriv) ──
+  symbols: optionalEnv('SYMBOLS', 'R_75')
     .split(',')
     .map(s => s.trim())
     .filter(Boolean),
-  timeframe: 900,  // FORCE 15-minute candles (900 seconds)
-  pivotLength: 20,  // 5 hours of 15m candles — filters internal noise
+  /** Deriv public market-data feed (no login needed). The old ws.binaryws.com / ws.derivws.com v3 address is shut down. */
+  derivWsUrl: optionalEnv('DERIV_WS_URL', 'wss://api.derivws.com/trading/v1/options/ws/public'),
+  /** 15m candles on EACH side a swing high/low must beat. */
+  pivotLength: optionalInt('PIVOT_LENGTH', 5),
+  /** Entry = this % pullback of the move. */
+  entryRetracePct: optionalNumber('ENTRY_RETRACE_PCT', 70),
+  /** Stop sits this % of the move beyond the starting low/high ("just below"). */
+  stopBufferPct: optionalNumber('STOP_BUFFER_PCT', 2),
+  /** Spread as % of price, for paper results (buy fills on the ask, exits on the bid). Check yours in MT5. */
+  spreadPct: optionalNumber('SPREAD_PCT', 0.025),
 
-  // ── DeepSeek ──
+  // ── DeepSeek (optional: one-sentence AI note in the email) ──
   deepseekApiKey: optionalEnv('DEEPSEEK_API_KEY', ''),
   deepseekModel: optionalEnv('DEEPSEEK_MODEL', 'deepseek-chat'),
-  deepseekMaxTokens: parseInt(optionalEnv('DEEPSEEK_MAX_TOKENS', '600'), 10),
+  deepseekMaxTokens: optionalInt('DEEPSEEK_MAX_TOKENS', 600),
   deepseekTemperature: parseFloat(optionalEnv('DEEPSEEK_TEMPERATURE', '0.3')),
 
-  // ── Resend ──
+  // ── Email (Resend) ──
   resendApiKey: requireEnv('RESEND_API_KEY'),
   notificationEmail: requireEnv('NOTIFICATION_EMAIL'),
   emailFrom: optionalEnv('EMAIL_FROM', 'AI Trend Assistant <alerts@yourdomain.com>'),
-
-  // ── Notification ──
-  batchWindowMinutes: parseInt(optionalEnv('BATCH_WINDOW_MINUTES', '5'), 10),
-  minAlertsToSend: parseInt(optionalEnv('MIN_ALERTS_TO_SEND', '1'), 10),
-  maxBatchSize: parseInt(optionalEnv('MAX_BATCH_SIZE', '10'), 10),
-  cooldownMinutes: parseInt(optionalEnv('COOLDOWN_MINUTES', '2'), 10),
-  notificationCheckSeconds: parseInt(optionalEnv('NOTIFICATION_CHECK_SECONDS', '60'), 10),
+  notificationCheckSeconds: optionalInt('NOTIFICATION_CHECK_SECONDS', 60),
 
   // ── Server ──
-  port: parseInt(optionalEnv('PORT', '3000'), 10),
+  port: optionalInt('PORT', 3000),
   dashboardUrl: optionalEnv('DASHBOARD_URL', 'http://localhost:3000'),
 
   // ── Database ──
-  dbPath: optionalEnv('DB_PATH', './data/assistant.db'),
+  dbPath: resolveDbPath(),
 };
