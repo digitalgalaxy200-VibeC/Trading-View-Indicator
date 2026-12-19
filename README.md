@@ -49,7 +49,7 @@ npm run dev               # runs from source
 
 Open the dashboard at `http://localhost:3000`.
 
-Production: `npm run build` then `npm start`.
+Production: `npm run build` then `npm start`. Railway runs these automatically on every push to `main`.
 
 ## Settings
 
