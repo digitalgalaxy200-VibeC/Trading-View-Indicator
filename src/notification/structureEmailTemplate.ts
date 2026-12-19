@@ -24,8 +24,8 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
   const tf = alert.timeframe || '15m';
 
   const banner = isEntry
-    ? { text: 'Entry reached', sub: `Price is at the 70% level`, color: '#8b5cf6' }
-    : { text: 'Get ready', sub: `${tf} break confirmed · waiting for the 70% pullback`, color: '#3b82f6' };
+    ? { text: '2/2 · Entry reached', sub: `Second email for this setup · price is at the 70% level`, color: '#8b5cf6' }
+    : { text: '1/2 · Get ready', sub: `First email for this setup · ${tf} break confirmed · waiting for the 70% pullback`, color: '#3b82f6' };
 
   const rows = isEntry
     ? [

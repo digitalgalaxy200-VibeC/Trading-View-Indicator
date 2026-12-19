@@ -45,10 +45,10 @@ function words(dir: 'bullish' | 'bearish') {
 /** Email 1: "Get ready" — break confirmed, planned levels. */
 export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m'): StructureAlert {
   const w = words(setup.direction);
-  const subject = `Get ready: ${setup.symbol} ${w.side.toLowerCase()} setup — planned entry ${f(setup.entry)}`;
+  const subject = `[1/2] Get ready: ${setup.symbol} ${w.side.toLowerCase()} setup — planned entry ${f(setup.entry)}`;
 
   const message =
-    `GET READY — ${setup.symbol} ${w.dirLabel.toLowerCase()} ${tf} break confirmed.\n\n` +
+    `EMAIL 1 OF 2 — GET READY — ${setup.symbol} ${w.dirLabel.toLowerCase()} ${tf} break confirmed.\n\n` +
     `The ${tf} candle that opened ${utc(setup.breakTime)} closed ${w.beyond} the swing ${w.hl} at ${f(setup.brokenSwing.price)}.\n` +
     `Move: ${f(setup.startPrice)} → ${f(setup.extremePrice)} so far.\n\n` +
     `Planned entry (${entryRetracePct}%): ${f(setup.entry)}\n` +
@@ -82,10 +82,10 @@ export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m
 /** Email 2: "Entry reached" — price is at the 70% level, final levels. */
 export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number, tf = '15m'): StructureAlert {
   const w = words(trade.direction);
-  const subject = `Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}`;
+  const subject = `[2/2] Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}`;
 
   const message =
-    `ENTRY REACHED — ${trade.symbol} ${w.side.toLowerCase()} setup.\n\n` +
+    `EMAIL 2 OF 2 — ENTRY REACHED — ${trade.symbol} ${w.side.toLowerCase()} setup.\n\n` +
     `Price reached the ${entryRetracePct}% level at ${utc(time)} (price ${f(price)}).\n\n` +
     `Final entry: ${f(trade.entry)}\n` +
     `Stop: ${f(trade.stop)}\n` +

@@ -37,7 +37,7 @@ export class NotificationEngine {
       try {
         const commentary = (alert as any).__commentary ?? null;
         const result = await sendStructureAlertEmail(alert, commentary);
-        emailRepository.insert(1, `${alert.kind === 'entry' ? 'Entry reached' : 'Get ready'}: ${alert.subject}`, result.resendId || null, result.success ? 'sent' : 'failed');
+        emailRepository.insert(1, alert.subject, result.resendId || null, result.success ? 'sent' : 'failed');
       } catch (err: any) {
         console.error('Structure alert send failed:', err.message);
       }
