@@ -14,7 +14,7 @@ import { buildSetupAlert, buildEntryAlert } from './notification/structureAlertB
 import { generateSetupCommentary } from './api/deepseekClient';
 import { startServer } from './server/app';
 import { paperTradeRepository } from './db/paperTradeRepository';
-import { positionSize, parseLotSteps } from './utils/positionSize';
+import { positionSize, parseSymbolNumbers } from './utils/positionSize';
 
 // Alerts only: nothing in this system places, modifies or closes trades.
 
@@ -50,8 +50,8 @@ setManagers(managers);
 setStatusProvider(() => derivClient.getStatus());
 
 const fmt = (n: number) => n.toFixed(Math.abs(n) < 100 ? 4 : 2);
-const lotSteps = parseLotSteps(config.lotSteps);
-const sizeFor = (symbol: string, entry: number, stop: number) => positionSize(symbol, entry, stop, config.riskPerTrade, lotSteps);
+const lotRules = { steps: parseSymbolNumbers(config.lotSteps), minLots: parseSymbolNumbers(config.minLots) };
+const sizeFor = (symbol: string, entry: number, stop: number) => positionSize(symbol, entry, stop, config.riskPerTrade, lotRules);
 const side = (d: string) => (d === 'bullish' ? 'Buy' : 'Sell');
 
 function record(time: number, symbol: string, kind: Parameters<typeof activityRepository.insert>[2], direction: string | null, price: number | null, text: string): void {

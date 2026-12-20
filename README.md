@@ -70,7 +70,8 @@ two are required:
 | `SPREAD_PCT` | `0.025` | Spread as % of price. **Check yours in MT5**: spread ÷ price × 100 |
 | `HTF_FILTER` | `on` | `on`: a 15m setup that does not agree with the 1h trend is **held**: it shows on the dashboard as "Waiting for 1h trend", with no email and no entry. Once the 1h trend agrees it becomes a normal setup and the "Get ready" email goes out. If price reaches the entry first, it is dropped. `off`: every setup is tagged with the 1h trend and nothing is held |
 | `RISK_PER_TRADE` | `5` | $ risked per trade. Emails and cards show the **lot size** for it: lots = risk ÷ (entry to stop), rounded **down** so the risk never goes over. Deriv volatility indices have a contract size of 1 ($ = lots × price move). Example: entry 41,031.66, stop 40,677.06 → 354.60 apart → $5 ÷ 354.60 = 0.014 lots ($4.96 risk). |
-| `LOT_STEPS` | (empty) | Lot step per symbol, e.g. `R_75:0.001,R_10:0.01`. Symbols not listed use 0.001. Check each symbol's step and minimum lot in MT5 (Market Watch → Specification). |
+| `LOT_STEPS` | (built-in) | Lot step per symbol, e.g. `R_75:0.001,R_10:0.01`. Overrides the built-in table. |
+| `MIN_LOTS` | (built-in) | Smallest lot per symbol, e.g. `R_75:0.001,R_50:4`. If even the smallest lot risks more than `RISK_PER_TRADE`, emails and cards say **"$5 risk not possible"** and show the lowest risk you can take on that trade. Paper results are still recorded. Built-in values (from public tables, Oct 2026): R_10 0.5, R_25 0.5, R_50 4, R_75 0.01, R_100 1, 1HZ10V 0.5, 1HZ15V 0.2, 1HZ25V 0.005, 1HZ50V 0.005, 1HZ75V 0.05, 1HZ100V 1. **Check yours in MT5** (Market Watch → right-click → Specification) and set this if they differ. |
 | `EMAIL_FROM` | Resend test sender | Must be a domain verified in Resend |
 | `DEEPSEEK_API_KEY` | empty | Optional AI note; leave empty to skip |
 | `DASHBOARD_URL` | `http://localhost:3000` | Link used in emails |

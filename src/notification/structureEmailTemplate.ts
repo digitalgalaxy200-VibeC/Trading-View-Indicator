@@ -9,10 +9,15 @@ const f = priceFmt;
 function sizeRows(alert: StructureAlert): string[] {
   const p = alert.size;
   if (!p) return [];
-  if (p.lots <= 0) return [row(`Lot size ($${p.risk.toFixed(2)} risk)`, `Too small: needs ${p.rawLots.toPrecision(2)} lots, below the ${p.step} step`, '#f59e0b')];
+  if (p.belowMin) return [
+    row(`Lot size ($${p.risk.toFixed(2)} risk)`, `Not possible at $${p.risk.toFixed(2)}`, '#f59e0b', true),
+    row('Why', `Smallest lot here is ${lotFmt(p, p.minLot)}: ${f(p.distance)} (entry to stop) × ${lotFmt(p, p.minLot)} = $${p.minRisk.toFixed(2)}`),
+    row('Lowest risk on this trade', `$${p.minRisk.toFixed(2)} at ${lotFmt(p, p.minLot)} lots`, '#f59e0b'),
+  ];
   return [
     row(`Lot size ($${p.risk.toFixed(2)} risk)`, `${lotFmt(p)} lots`, '#60a5fa', true),
     row('How it is worked out', `Entry to stop ${f(p.distance)} × ${lotFmt(p)} lots = $${p.riskAtLots.toFixed(2)}`),
+    row('Smallest lot on this pair', `${lotFmt(p, p.minLot)} (check in MT5)`),
   ];
 }
 const utc = (t: number) => new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';

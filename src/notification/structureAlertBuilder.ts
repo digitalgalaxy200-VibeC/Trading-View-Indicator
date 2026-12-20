@@ -33,7 +33,8 @@ export interface StructureAlert {
 }
 
 const f = priceFmt;
-const sizeText = (p?: PositionSize) => p ? `Lot size for $${p.risk.toFixed(2)} risk: ${sizeLine(p)}\n\n` : '';
+const sizeText = (p?: PositionSize) => p ? `Lot size for $${p.risk.toFixed(2)} risk: ${sizeLine(p)}\n` +
+  (p.belowMin ? '' : `(Smallest lot on this pair: ${lotFmt(p, p.minLot)}. Check it in MT5.)\n`) + '\n' : '';
 
 /** Plain words for the 1h trend compared with the setup direction. */
 export function htfWords(direction: string, htf: string | undefined): string {
@@ -100,7 +101,7 @@ export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m
 /** Email 2: "Entry reached" — price is at the 70% level, final levels. */
 export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number, tf = '15m', noReadyEmail = false, size?: PositionSize): StructureAlert {
   const w = words(trade.direction);
-  const subject = `[2/2] Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}` + (size && size.lots > 0 ? ` — ${lotFmt(size)} lots` : '');
+  const subject = `[2/2] Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}` + (size ? (size.belowMin ? ` — $${size.risk.toFixed(0)} risk not possible (min $${size.minRisk.toFixed(2)})` : ` — ${lotFmt(size)} lots`) : '');
 
   const message =
     `EMAIL 2 OF 2 — ENTRY REACHED — ${trade.symbol} ${w.side.toLowerCase()} setup.\n\n` +
