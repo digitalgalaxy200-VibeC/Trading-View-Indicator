@@ -196,6 +196,7 @@
   .row .price { font-size: 14px; text-align: right; }
   .tr { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted); }
   .tr.bull { color: var(--bull); } .tr.bear { color: var(--bear); }
+  .tr .pfx { display: none; color: var(--muted); font-weight: 500; }
 
   /* ── Side panels ── */
   .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex-basis: 100%; }
@@ -319,6 +320,70 @@
   .advice .small { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
   .advice .warn-box { margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 12.5px; }
 
+
+  /* ── Beginner layer: step track, plain plan, welcome, guide ── */
+  .route { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 2px 0 0; }
+  .route li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0 2px; text-align: center; font-size: 11px; line-height: 1.25; color: var(--muted); }
+  .route li::before { content: ''; position: absolute; top: 11px; left: -50%; width: 100%; height: 2px; background: var(--border); }
+  .route li:first-child::before { display: none; }
+  .route li.done::before, .route li.now::before { background: var(--accent); }
+  .route i { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 11.5px; background: var(--panel); border: 2px solid var(--border); color: var(--muted); }
+  .route li.done { color: var(--text2); }
+  .route li.done i { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .route li.now { color: var(--text); font-weight: 650; }
+  .route li.now i { border-color: var(--st); color: var(--st); box-shadow: 0 0 0 4px var(--st-bg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .card.near .route li.now i { animation: nudge 1.8s ease-in-out infinite; }
+    @keyframes nudge { 50% { box-shadow: 0 0 0 7px transparent; } }
+  }
+  .next { font-size: 13px; color: var(--text2); line-height: 1.5; }
+  .next b { color: var(--text); font-weight: 650; }
+
+  .plan { display: grid; gap: 6px; }
+  .pl { --c: var(--text2); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 7px 10px; border-radius: 8px; background: rgba(255,255,255,.03); border-left: 3px solid var(--c); }
+  .pl .k { font-size: 12.5px; color: var(--text); }
+  .pl .d { font-size: 11.5px; color: var(--muted); }
+  .pl .v { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-weight: 650; font-size: 14px; color: var(--c); white-space: nowrap; }
+  .pl .v small { display: block; font-size: 11.5px; font-weight: 600; color: var(--text2); }
+  .pl.entry { --c: var(--warn); } .pl.stop { --c: var(--bear); }
+  .tps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .tp { padding: 7px 10px; border-radius: 8px; background: rgba(255,255,255,.03); border-left: 3px solid var(--bull); min-width: 0; }
+  .tp .k { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .tp .v { font-weight: 650; font-size: 13px; color: var(--bull); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tp .m { font-size: 11.5px; font-weight: 600; color: var(--text2); white-space: nowrap; }
+  .tp.hit { background: var(--bull-bg); } .tp.stopped { opacity: .55; }
+  .tps-label { font-size: 11.5px; color: var(--muted); margin: 2px 0 -2px; }
+  .plan .lv.lotc { display: flex; }
+
+  .info { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; vertical-align: 1px; }
+  .info:hover { border-color: var(--accent); color: var(--text); }
+  .tab-intro { color: var(--text2); font-size: 13px; margin: -4px 0 14px; max-width: 70ch; }
+
+  .welcome { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: start; margin-bottom: 18px; padding: 14px 16px; border-radius: var(--radius); background: var(--panel); border: 1px solid #2b4266; }
+  .welcome[hidden] { display: none; }
+  .welcome h2 { font-size: 15px; font-weight: 650; margin-bottom: 4px; }
+  .welcome p { color: var(--text2); font-size: 13px; max-width: 72ch; }
+  .welcome .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .welcome .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .guide { font-size: 13.5px; color: var(--text2); line-height: 1.55; max-width: 68ch; }
+  .modal-body.guide section { margin: 0 0 24px; scroll-margin-top: 8px; }
+  .guide h3 { color: var(--text); font-size: 15px; font-weight: 650; margin-bottom: 6px; }
+  .guide p + p { margin-top: 6px; }
+  .guide b { color: var(--text); font-weight: 650; }
+  .guide ol.steps { list-style: none; display: grid; gap: 10px; margin-top: 8px; }
+  .guide ol.steps li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; }
+  .guide ol.steps li > i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 11.5px; border: 2px solid var(--accent); color: var(--text); }
+  .guide dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; margin-top: 8px; }
+  .guide dt { color: var(--text); font-weight: 650; }
+  .guide dd { margin: 0; }
+  .guide .note { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 12.5px; }
+  .guide .k-entry { color: var(--warn); } .guide .k-stop { color: var(--bear); } .guide .k-tp { color: var(--bull); }
+  .modal-title { font-size: 15px; font-weight: 650; }
+  .disclaimer { max-width: 70ch; margin: 0 auto 6px; }
+  .settings-pill { display: none; }
+  .brand p { max-width: 34ch; }
+
   /* ── Bottom tab bar (phones only) ── */
   .tabbar { display: none; }
 
@@ -360,8 +425,13 @@
     .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "sym price" "lvls tr"; gap: 2px 10px; padding: 11px 14px; }
     .row-head { display: none; }
     .row .sym { grid-area: sym; }
-    .row .tr.h1 { display: none; }
-    .row .tr { grid-area: tr; text-align: right; }
+    .row .tr:not(.h1) { display: none; }
+    .row .tr.h1 { grid-area: tr; text-align: right; }
+    .row .tr .pfx { display: inline; }
+    .route li { font-size: 10.5px; }
+    .tps { gap: 5px; } .tp { padding: 6px 8px; }
+    .guide dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .guide dd { margin-bottom: 8px; }
+    .welcome { grid-template-columns: minmax(0, 1fr); }
     .row .lvls { grid-area: lvls; font-size: 12px; }
     .row .price { grid-area: price; }
 
@@ -401,7 +471,7 @@
     body:not([data-tab="results"]) [data-tab="results"] { display: none; }
 
     .tabbar {
-      display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
       background: rgba(13, 18, 32, .96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       border-top: 1px solid var(--border); padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     }
@@ -425,8 +495,8 @@
   <header class="appbar">
     <div class="appbar-in">
       <div class="brand">
-        <h1><span id="tf-title">15m</span> Trend Alerts</h1>
-        <p>Alerts only. Nothing is ever ordered. Check for a demand/supply zone near the entry before you trade.</p>
+        <h1>Trend Alerts</h1>
+        <p>Watches the markets and tells you when a trade idea appears. It never trades for you.</p>
       </div>
       <div class="head-right">
         <span class="pill" id="feed-pill"><span class="dot"></span><span id="feed-text">Connecting…</span></span>
@@ -437,7 +507,7 @@
         </button>
         <button class="btn" id="notify-btn" type="button" title="Browser alerts">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-          <span class="lbl" id="notify-lbl">Browser alerts: off</span>
+          <span class="lbl" id="notify-lbl">Pop-up alerts: off</span>
         </button>
         <button class="btn desk" type="button" data-log="activity" title="Open the activity log">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
@@ -446,6 +516,10 @@
         <button class="btn desk" type="button" data-log="emails" title="Open the list of emails sent">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
           <span class="lbl">Emails</span>
+        </button>
+        <button class="btn" type="button" data-guide="g-what" title="How this app works">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          <span class="lbl">How it works</span>
         </button>
         <a class="btn" href="/ai" title="AI assistant">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -463,26 +537,29 @@
     <div><b id="banner-title"></b><p id="banner-text"></p></div>
   </div>
 
+  <div class="welcome" id="welcome" data-tab="markets" hidden>
+    <div>
+      <h2>New here? Start with this</h2>
+      <p>This app watches <span class="g-nsym">11</span> markets. When one shows a trade idea, a card appears below and you get an email. Each card shows 4 steps, from the 1-hour direction to a practice trade, and lights up the step it's on. It never places trades.</p>
+      <div class="acts"><button class="btn primary" type="button" data-guide="g-steps">Show me how it works</button><button class="btn" type="button" id="welcome-x">Got it, hide this</button></div>
+    </div>
+  </div>
+
   <div class="tiles" data-tab="markets">
-    <button class="tile" type="button" data-show="setups" title="Show the setups waiting for entry"><span class="go">›</span><div class="label"><span class="long">Setups waiting for entry</span><span class="short">Setups waiting</span></div><div class="value" id="t-waiting">—</div><div class="sub" id="t-waiting-sub">&nbsp;</div></button>
-    <button class="tile" type="button" data-show="trades" title="Show the open paper trades"><span class="go">›</span><div class="label"><span class="long">Paper trades open</span><span class="short">Trades open</span></div><div class="value" id="t-open">—</div><div class="sub" id="t-open-sub">&nbsp;</div></button>
-    <button class="tile" type="button" data-go="results" title="Open the paper results at 2:1"><span class="go">›</span><div class="label"><span class="long">Paper result at 2:1</span><span class="short">Result at 2:1</span></div><div class="value" id="t-r2">—</div><div class="sub" id="t-r2-sub">&nbsp;</div></button>
+    <button class="tile" type="button" data-show="setups" title="Show the trade ideas waiting for price to reach the entry"><span class="go">›</span><div class="label"><span class="long">Trade ideas waiting</span><span class="short">Ideas waiting</span></div><div class="value" id="t-waiting">—</div><div class="sub" id="t-waiting-sub">&nbsp;</div></button>
+    <button class="tile" type="button" data-show="trades" title="Show the practice trades that are running"><span class="go">›</span><div class="label"><span class="long">Practice trades running</span><span class="short">Practice trades</span></div><div class="value" id="t-open">—</div><div class="sub" id="t-open-sub">&nbsp;</div></button>
+    <button class="tile" type="button" data-go="results" title="Open the practice results at the 2:1 target"><span class="go">›</span><div class="label"><span class="long">Practice profit, 2:1 target</span><span class="short">Practice profit</span></div><div class="value" id="t-r2">—</div><div class="sub" id="t-r2-sub">&nbsp;</div></button>
     <button class="tile" type="button" data-log="emails" title="Open the list of emails sent"><span class="go">›</span><div class="label">Emails sent today</div><div class="value" id="t-emails">—</div><div class="sub" id="t-emails-sub">&nbsp;</div></button>
   </div>
 
 
       <section data-tab="markets" id="setups-sec">
         <div class="section-head">
-          <h2>Active pairs <span class="count" id="active-count"></span></h2>
-          <span class="hint">One card per pair that has a setup or an open paper trade</span>
-          <div class="legend">
-            <span><i style="background:var(--accent)"></i>In a trade</span>
-            <span><i style="background:var(--warn)"></i>Almost at entry</span>
-            <span><i style="background:#7c8ba1"></i>Waiting for entry</span>
-            <span><i style="background:var(--held)"></i>Waiting for 1h trend (no alert yet)</span>
-          </div>
+          <h2>Trade ideas right now <span class="count" id="active-count"></span></h2>
+          <button class="info" type="button" data-guide="g-steps" aria-label="What do the steps mean?">?</button>
+          <span class="hint">One card per market. The lit-up step shows where it is.</span>
           <div class="chips" id="cardfilters">
-            <button class="chip" data-c="trades" type="button">Trades open</button>
+            <button class="chip" data-c="trades" type="button">Practice trades</button>
             <button class="chip" data-c="setups" type="button">Waiting for entry</button>
             <button class="chip" data-c="held" type="button"><span class="long">Waiting for 1h confirmation</span><span class="short">Waiting for 1h</span></button>
             <button class="chip on" data-c="all" type="button">All</button>
@@ -494,8 +571,11 @@
   <!-- ── Paper results: each target is its own pretend account ── -->
   <section data-tab="results" id="results-sec">
     <div class="section-head">
-      <h2>Paper results</h2>
-      <span class="hint">Every alert that reached its entry, settled on live prices. Each target is its own pretend account.</span>
+      <h2>Practice results</h2>
+      <button class="info" type="button" data-guide="g-results" aria-label="What do these numbers mean?">?</button>
+    </div>
+    <p class="tab-intro">Every trade idea that reached its entry is followed as a practice trade with <b class="g-risk">$5</b> risk, so you can see whether the alerts make money before you use your own. Each take-profit target is shown as its own pretend account.</p>
+    <div style="display:none">
     </div>
 
     <div class="seg" id="f-target" role="tablist" aria-label="Target">
@@ -527,10 +607,10 @@
         </div>
       </div>
       <label>Risk per trade<span class="money"><i>$</i><input id="f-risk" type="number" min="0.1" step="0.5" inputmode="decimal"></span></label>
-      <label>Symbol<select id="f-symbol"><option value="all">All symbols</option></select></label>
-      <label>1h trend<select id="f-htf">
+      <label>Market<select id="f-symbol"><option value="all">All markets</option></select></label>
+      <label>1h chart<select id="f-htf">
         <option value="all">All trades</option>
-        <option value="agree">Agrees with 1h</option>
+        <option value="agree">Same way as the 1h</option>
         <option value="against">Against / no 1h trend</option>
       </select></label>
       <label>Period<select id="f-period">
@@ -541,12 +621,12 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head pad"><h3 id="sum-title">Results by target</h3><span class="hint" id="sum-hint"></span></div>
+      <div class="panel-head pad"><h3 id="sum-title">Results by take-profit target</h3><span class="hint" id="sum-hint"></span></div>
       <div id="plans"></div>
     </div>
 
     <div class="panel" style="margin-top:14px">
-      <div class="panel-head pad"><h3>Best pairs</h3><span class="hint" id="pairs-hint">Most profit first</span></div>
+      <div class="panel-head pad"><h3>Best markets</h3><span class="hint" id="pairs-hint">Most profit first</span></div>
       <div id="pairs"></div>
       <div class="pager" id="pairs-pager"></div>
     </div>
@@ -556,21 +636,22 @@
 
       <section data-tab="markets" id="watch-sec">
         <div class="section-head">
-          <h2>Other pairs, no setup yet <span class="count" id="watch-count"></span></h2>
-          <span class="hint" id="watch-hint">A setup starts when a candle closes beyond these levels</span>
+          <h2>Markets being watched <span class="count" id="watch-count"></span></h2>
+          <button class="info" type="button" data-guide="g-steps" aria-label="How does a trade idea start?">?</button>
+          <span class="hint" id="watch-hint">No trade idea yet.</span>
         </div>
-        <div class="row row-head" aria-hidden="true"><span>Pair</span><span>15m trend</span><span>1h trend</span><span>Setup starts if a candle closes</span><span>Price</span></div>
+        <div class="row row-head" aria-hidden="true"><span>Market</span><span>1h direction</span><span>15m direction</span><span>What would start a trade idea</span><span>Price</span></div>
         <div class="panel"><ul class="rows" id="rows"></ul></div>
       </section>
 
   <section data-tab="results">
     <div class="section-head">
-      <h2>Paper trades</h2>
-      <span class="hint">Newest first · a candle that touches both the stop and a target counts as a loss</span>
+      <h2>Practice trade history</h2>
+      <span class="hint">Newest first. If one candle touches both the stop loss and a target, it counts as a loss.</span>
     </div>
     <div class="panel scroll">
       <table>
-        <thead><tr><th>Entry time</th><th>Symbol</th><th>Side</th><th>1h trend</th><th>Entry</th><th>Stop</th><th>1:1</th><th>2:1</th><th>2.5:1</th></tr></thead>
+        <thead><tr><th>Entry time</th><th>Market</th><th>Buy / sell</th><th>1h chart</th><th>Entry</th><th>Stop loss</th><th>1:1</th><th>2:1</th><th>2.5:1</th></tr></thead>
         <tbody id="trades"></tbody>
       </table>
       <ul class="tlist" id="tlist"></ul>
@@ -579,6 +660,7 @@
   </section>
 
   <footer>
+    <p class="disclaimer">Alerts only: nothing is ever traded for you. Not financial advice. Practise on a demo account first.</p>
     <p id="footer-settings"></p>
     <p id="footer">—</p>
   </footer>
@@ -588,8 +670,8 @@
   <div class="modal-box" role="dialog" aria-modal="true" aria-label="Activity and emails">
     <div class="modal-head">
       <div class="seg" id="log-tabs">
-        <button type="button" data-p="activity" class="on">Activity</button>
-        <button type="button" data-p="emails">Emails</button>
+        <button type="button" data-p="activity" class="on">What happened</button>
+        <button type="button" data-p="emails">Emails sent</button>
       </div>
       <button type="button" class="modal-x" id="log-close" aria-label="Close">✕</button>
     </div>
@@ -599,7 +681,7 @@
           <div class="chips" id="filters">
             <button class="chip on" data-f="all" type="button">All</button>
             <button class="chip" data-f="ready" type="button">Get ready</button>
-            <button class="chip" data-f="entry" type="button">Entries</button>
+            <button class="chip" data-f="entry" type="button">Entry reached</button>
             <button class="chip" data-f="result" type="button">Results</button>
             <button class="chip" data-f="cancelled" type="button">Cancelled</button>
           </div>
@@ -614,18 +696,91 @@
   </div>
 </div>
 
+<div class="modal" id="guide-modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-head">
+      <span class="modal-title" id="guide-title">How this app works</span>
+      <button type="button" class="modal-x" data-close="guide-modal" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body guide">
+      <section id="g-what">
+        <h3>What it does</h3>
+        <p>It watches <b><span class="g-nsym">11</span> markets</b> (Deriv volatility indices) all day. When it spots a trade idea it emails you, and it shows every idea here.</p>
+        <p>It <b>never places a trade</b>. You decide, and you trade in your own MT5 account if you want to.</p>
+      </section>
+
+      <section id="g-steps">
+        <h3>The 4 steps every trade idea goes through</h3>
+        <p>Each card has a track with these steps. The lit-up circle is where that market is now.</p>
+        <ol class="steps">
+          <li><i>1</i><div><b>1h direction.</b> <span id="g-step1">The 1-hour chart must be going the same way as the idea: making higher highs and higher lows to buy, lower highs and lower lows to sell. If it isn't, there is no alert.</span></div></li>
+          <li><i>2</i><div><b>15m signal.</b> The 15-minute chart breaks out the same way: a candle closes beyond its last high (buy) or last low (sell). This is the <b>trade idea</b>, and you get a <b>[1/2] Get ready</b> email.</div></li>
+          <li><i>3</i><div><b>Back to entry.</b> Price usually comes back part of the way before moving on. The app waits until it has come <b><span class="g-retrace">70</span>% of the way back</b>. That level is the <b>entry</b>, and you get a <b>[2/2] Entry reached</b> email.</div></li>
+          <li><i>4</i><div><b>Practice trade.</b> From the entry, the app follows the trade on live prices until it reaches the stop loss or a take-profit level, then records a win or a loss.</div></li>
+        </ol>
+        <p style="margin-top:10px">If price breaks back past where the move started before reaching the entry, the idea is cancelled.</p>
+      </section>
+
+      <section id="g-card">
+        <h3>Reading a card</h3>
+        <dl>
+          <dt>Buy idea / Sell idea</dt><dd>Buy means the app expects price to go up; sell means down.</dd>
+          <dt class="k-entry">Enter at</dt><dd>The price to get in at.</dd>
+          <dt class="k-stop">Stop loss</dt><dd>Where you get out if the idea is wrong. Reaching it loses your risk (<b class="g-risk">$5</b>).</dd>
+          <dt class="k-tp">Take profit</dt><dd>Where you get out with a win. <b>1:1</b> wins the same as you risk, <b>2:1</b> twice as much, <b>2.5:1</b> two and a half times. Further targets pay more but are reached less often.</dd>
+          <dt>Lot size</dt><dd>How big to make the trade in MT5 so that hitting the stop loses exactly <b class="g-risk">$5</b>. It is worked out from the distance between entry and stop loss.</dd>
+          <dt>"$5 risk not possible"</dt><dd>Even the smallest lot this market allows would lose more than <b class="g-risk">$5</b> at the stop. The card shows the smallest risk you could take instead.</dd>
+          <dt>Ticker and ↗</dt><dd>Tap the market's name to open its chart on TradingView.</dd>
+        </dl>
+      </section>
+
+      <section id="g-results">
+        <h3>Practice results</h3>
+        <p>Every idea that reaches its entry becomes a <b>practice trade</b> (no real money). That shows whether the alerts would have made money before you risk your own.</p>
+        <dl>
+          <dt>Win rate</dt><dd>How many trades won, out of all closed trades.</dd>
+          <dt>Per trade</dt><dd>The average won or lost on each trade. Above $0 means profitable so far.</dd>
+          <dt>Biggest drop</dt><dd>The largest fall from a high point before the balance recovered.</dd>
+          <dt>Capital needed</dt><dd>A cautious starting balance: enough to live through twice the biggest drop seen so far.</dd>
+          <dt>Wiped out</dt><dd>The pretend balance fell below one trade's risk.</dd>
+        </dl>
+        <p class="note">Wait for at least 50 closed trades before deciding anything. A handful of trades can look great or terrible just by luck.</p>
+      </section>
+
+      <section id="g-tabs">
+        <h3>The tabs on your phone</h3>
+        <dl>
+          <dt>Live</dt><dd>Trade ideas right now, plus the other markets being watched.</dd>
+          <dt>Results</dt><dd>How the practice trades are doing.</dd>
+          <dt>Alerts</dt><dd>Everything that happened, newest first, and the emails sent.</dd>
+          <dt>Guide</dt><dd>This page.</dd>
+        </dl>
+      </section>
+
+      <section id="g-safe">
+        <h3>Before you use real money</h3>
+        <p>This is an alert tool, not financial advice. Deriv's volatility indices are computer-generated and random, so past results don't predict future ones. Practise on a demo account first, and only risk money you can afford to lose.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
 <nav class="tabbar" id="tabbar">
-  <button class="tab on" data-t="markets" type="button">
+  <button class="tab on" data-t="markets" type="button" aria-label="Live: trade ideas right now">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
-    Markets<span class="count" id="tab-count" hidden></span>
+    Live<span class="count" id="tab-count" hidden></span>
   </button>
-  <button class="tab" data-t="activity" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-    Activity
-  </button>
-  <button class="tab" data-t="results" type="button">
+  <button class="tab" data-t="results" type="button" aria-label="Results: how the practice trades are doing">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
     Results
+  </button>
+  <button class="tab" data-t="activity" type="button" aria-label="Alerts: what happened and emails sent">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+    Alerts
+  </button>
+  <button class="tab" data-t="guide" type="button" aria-label="Guide: how this app works">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+    Guide
   </button>
 </nav>
 
@@ -667,9 +822,9 @@ function trendBadge(t) {
   return '<span class="badge">◆ No clear trend</span>';
 }
 function trendText(t) {
-  if (t === 'bullish') return '<span class="tr bull">▲ Uptrend</span>';
-  if (t === 'bearish') return '<span class="tr bear">▼ Downtrend</span>';
-  return '<span class="tr">No clear trend</span>';
+  if (t === 'bullish') return '<span class="tr bull"><span class="pfx">1h </span>▲ Up</span>';
+  if (t === 'bearish') return '<span class="tr bear"><span class="pfx">1h </span>▼ Down</span>';
+  return '<span class="tr"><span class="pfx">1h </span>No clear direction</span>';
 }
 const isStale = s => s.priceTime && now() - s.priceTime > 90000;
 const priceHtml = s => `<span class="price" title="${isStale(s) ? 'No new price for over 90 seconds' : 'Live price'}" style="${isStale(s) ? 'color:var(--muted)' : ''}">${px(s.price)}</span>`;
@@ -682,75 +837,90 @@ function lotRow(z) {
   return `<div class="lv lotc"><div><div class="k">Lot size · $${z.risk.toFixed(0)} risk</div><div class="how">${px(z.distance)} entry to stop × ${z.lots.toFixed(dp)} = $${z.riskAtLots.toFixed(2)}</div></div><div class="v">${z.lots.toFixed(dp)} lots</div></div>`;
 }
 
-// ── Card for a symbol with a setup or an open paper trade ──
+// ── Card for a symbol with a trade idea or a practice trade ──
+const STEP_LABELS = ['1h direction', '15m signal', 'Back to entry', 'Practice trade'];
+const upDown = d => d === 'bullish' ? 'up' : d === 'bearish' ? 'down' : 'sideways (no clear direction)';
+function route(states) {
+  return `<ol class="route" aria-label="Steps for this trade idea">${states.map((st, i) =>
+    `<li class="${st}"${st === 'now' ? ' aria-current="step"' : ''}><i>${st === 'done' ? '✓' : i + 1}</i><span>${STEP_LABELS[i]}</span></li>`).join('')}</ol>`;
+}
+function planBox(o, dir, risk, results) {
+  const bull = dir === 'bullish';
+  const tp = (k, rr) => {
+    const res = results ? results[k - 1] : 'open';
+    const tag = res === 'win' ? ' · hit ✓' : res === 'loss' ? ' · stopped' : '';
+    return `<div class="tp ${res === 'win' ? 'hit' : res === 'loss' ? 'stopped' : ''}"><div class="k">${['1:1', '2:1', '2.5:1'][k - 1]}${tag}</div><div class="v">${px(o['target' + k])}</div><div class="m">win ${money(rr * risk)}</div></div>`;
+  };
+  return `<div class="plan">
+    <div class="pl entry"><span class="k">Enter at</span><span class="d">${bull ? 'Buy when price dips back here' : 'Sell when price rises back here'}</span><span class="v">${px(o.entry)}</span></div>
+    <div class="pl stop"><span class="k">Stop loss</span><span class="d">Get out here if the idea is wrong</span><span class="v">${px(o.stop)}<small>lose ${money(risk)}</small></span></div>
+    <div class="tps-label">Take profit: pick one target</div>
+    <div class="tps">${tp(1, 1)}${tp(2, 2)}${tp(3, 2.5)}</div>
+    ${lotRow(o.size)}
+  </div>`;
+}
+
 function card(s, settings) {
   const su = s.setup;
   const trade = s.openTrades[0];
   const entryPct = settings.entryRetracePct;
-  let cls = 'card', body = '';
+  const risk = settings.riskPerTrade || 5;
+  const dir = trade ? trade.direction : su.direction;
+  const bull = dir === 'bullish';
+  let cls = 'card', body;
 
   if (trade) {
     cls += ' intrade';
-    const st = k => trade[k] === 'open' ? 'open' : trade[k] === 'win' ? 'hit' : 'stopped';
-    body = `
-      <div class="status"><span class="tag">In a trade</span><span class="why">${side(trade.direction)} since ${esc(clock(trade.entryTime))} · waiting for stop or target · 1h trend ${htfText({ htf_trend: trade.htfTrend, direction: trade.direction })}</span></div>
-      <div class="levels">
-        <div class="lv entry"><div class="k">Entry</div><div class="v">${px(trade.entry)}</div></div>
-        <div class="lv stop"><div class="k">Stop</div><div class="v">${px(trade.stop)}</div></div>
-        <div class="lv tgt"><div class="k">1:1 · ${st('result1')}</div><div class="v">${px(trade.target1)}</div></div>
-        <div class="lv tgt"><div class="k">2:1 · ${st('result2')}</div><div class="v">${px(trade.target2)}</div></div>
-        <div class="lv tgt"><div class="k">2.5:1 · ${st('result3')}</div><div class="v">${px(trade.target3)}</div></div>
-        ${lotRow(trade.size)}
-      </div>`;
+    const left = ['result1', 'result2', 'result3'].filter(k => trade[k] === 'open').length;
+    body = `${route(['done', 'done', 'done', 'now'])}
+      <p class="next"><b>Practice trade running</b> since ${esc(clock(trade.entryTime))}. It ends at the stop loss or the take-profit targets; each target is tracked on its own (${left} still open).</p>
+      ${planBox(trade, dir, risk, [trade.result1, trade.result2, trade.result3])}`;
   } else {
     const pb = s.pullbackPct === null ? null : Math.max(0, s.pullbackPct);
     const held = su.waitingHtf;
     const near = !held && pb !== null && pb >= entryPct * 0.8;
     if (held) cls += ' held'; else if (near) cls += ' near';
     const fill = pb === null ? 0 : Math.min(100, pb);
-    const h1 = s.htfTrend === 'bullish' ? 'up' : s.htfTrend === 'bearish' ? 'down' : 'not clear';
-    body = held ? `
-      <div class="status"><span class="tag">Waiting for 1h trend</span>
-        <span class="why">The 15m setup is ready, but the 1h trend is <b>${h1}</b>. No alert and no entry until the 1h trend turns ${su.direction === 'bullish' ? 'up' : 'down'}. If price reaches the entry first, it is dropped.</span></div>` : `
-      <div class="status"><span class="tag">${near ? 'Almost at entry' : 'Waiting for entry'}</span>
-        <span class="why">${near ? 'Price is close to the entry level' : 'Price needs to come back to the entry level'} · 1h trend ${htfText({ htf_trend: su.htfTrend, direction: su.direction })}</span></div>`;
-    body += `
-      <div>
-        <div class="bar" title="How far price has pulled back from the ${su.direction === 'bullish' ? 'high' : 'low'}">
+    const against = !held && su.htfTrend && su.htfTrend !== su.direction;
+    const next = held
+      ? `<b>Waiting for the 1h chart.</b> The 15m chart gave a ${bull ? 'buy' : 'sell'} signal, but the 1h chart is going ${upDown(s.htfTrend)}. Nothing is sent until the 1h turns ${bull ? 'up' : 'down'}. If price reaches the entry first, the idea is dropped.`
+      : `<b>${near ? 'Almost at the entry.' : 'Waiting for price to come back.'}</b> ${against ? `The 15m chart gave a ${bull ? 'buy' : 'sell'} signal (the 1h is ${upDown(su.htfTrend)}).` : `The 1h and 15m charts both point ${bull ? 'up' : 'down'}.`} The entry is reached when price ${bull ? 'dips' : 'rises'} back ${entryPct}% of the move. You'll get an "Entry reached" email.`;
+    body = `${route(held ? ['now', 'done', 'todo', 'todo'] : ['done', 'done', 'now', 'todo'])}
+      <p class="next">${next}</p>
+      ${held ? '' : `<div>
+        <div class="bar" title="How far price has come back from the ${bull ? 'high' : 'low'}">
           <div class="fill" style="width:${fill}%"></div><div class="mark" style="left:calc(${entryPct}% - 1px)"></div>
         </div>
-        <div class="bar-labels"><span>Pullback ${pb === null ? '—' : pb.toFixed(0) + '%'}</span><span>Entry at ${entryPct}%</span></div>
-      </div>
-      <div class="levels">
-        <div class="lv entry"><div class="k">Entry</div><div class="v">${px(su.entry)}</div></div>
-        <div class="lv stop"><div class="k">Stop</div><div class="v">${px(su.stop)}</div></div>
-        <div class="lv tgt"><div class="k">1:1</div><div class="v">${px(su.target1)}</div></div>
-        <div class="lv tgt"><div class="k">2:1</div><div class="v">${px(su.target2)}</div></div>
-        <div class="lv tgt"><div class="k">2.5:1</div><div class="v">${px(su.target3)}</div></div>
-        ${lotRow(su.size)}
-      </div>
-      <div class="foot"><span>Move ${px(su.start)} → ${px(su.extreme)}</span><span class="r">Break ${esc(ago(su.breakTime + TF_MS))}</span></div>`;
+        <div class="bar-labels"><span>Come back ${pb === null ? '—' : pb.toFixed(0) + '%'}</span><span>Entry at ${entryPct}%</span></div>
+      </div>`}
+      ${planBox(su, dir, risk, null)}
+      <div class="foot"><span>Move ${px(su.start)} → ${px(su.extreme)}</span><span class="r">Idea started ${esc(ago(su.breakTime + TF_MS))}</span></div>`;
   }
 
   return `<div class="${cls}">
     <div class="card-top">
-      <span class="sym"><a href="${tvUrl(s.symbol)}" target="_blank" rel="noopener" title="Open ${TF} chart on TradingView">${esc(s.symbol)} ↗</a></span>
-      ${(() => { const dir = trade ? trade.direction : su.direction;
-        return `<span class="badge ${dir === 'bullish' ? 'bull' : 'bear'}" title="${dir === 'bullish' ? 'Buy: expecting price to go up' : 'Sell: expecting price to go down'}">${dir === 'bullish' ? '▲ Buy' : '▼ Sell'}</span>`; })()}
+      <span class="sym"><a href="${tvUrl(s.symbol)}" target="_blank" rel="noopener" title="Open the ${TF} chart on TradingView">${esc(s.symbol)} ↗</a></span>
+      <span class="badge ${bull ? 'bull' : 'bear'}" title="${bull ? 'Expecting price to go up' : 'Expecting price to go down'}">${bull ? '▲ Buy idea' : '▼ Sell idea'}</span>
       ${priceHtml(s)}
     </div>
     ${body}
   </div>`;
 }
 
-// ── Row for a symbol that is only being watched ──
+// ── Row for a market that is only being watched ──
 function row(s) {
-  const lv = !s.ready ? 'Loading price history…'
-    : `<i>Above</i> ${px(s.lastSwingHigh)} <i>· Below</i> ${px(s.lastSwingLow)}`;
-  return `<li><a class="row" href="${tvUrl(s.symbol)}" target="_blank" rel="noopener" title="Open ${TF} chart on TradingView">
+  const mode = lastData?.settings.htfFilter ? (lastData.settings.htfMode || 'hold') : 'off';
+  let lv;
+  if (!s.ready) lv = 'Loading price history…';
+  else if (mode === 'strict' || mode === 'early') {
+    lv = s.htfTrend === 'bullish' ? `<i>Buys only:</i> idea if a ${TF} candle closes above ${px(s.lastSwingHigh)}`
+      : s.htfTrend === 'bearish' ? `<i>Sells only:</i> idea if a ${TF} candle closes below ${px(s.lastSwingLow)}`
+      : '<i>Nothing until the 1h chart picks a direction</i>';
+  } else lv = `<i>Buy idea above</i> ${px(s.lastSwingHigh)} <i>· Sell idea below</i> ${px(s.lastSwingLow)}`;
+  return `<li><a class="row" href="${tvUrl(s.symbol)}" target="_blank" rel="noopener" title="Open the ${TF} chart on TradingView">
     <span class="sym">${esc(s.symbol)}</span>
-    ${s.ready ? trendText(s.trend) : '<span class="tr">—</span>'}
     ${s.ready ? trendText(s.htfTrend).replace('class="tr', 'class="tr h1') : '<span class="tr h1">—</span>'}
+    ${s.ready ? trendText(s.trend) : '<span class="tr">—</span>'}
     <span class="lvls">${lv}</span>
     ${priceHtml(s)}
   </a></li>`;
@@ -808,7 +978,7 @@ function fillSymbolFilter(d) {
   const syms = [...new Set([...d.settings.symbols, ...d.paper.trades.map(t => t.symbol)])].sort();
   const want = syms.join('|');
   if (sel.dataset.opts !== want) {
-    sel.innerHTML = '<option value="all">All symbols</option>' + syms.map(s => `<option>${esc(s)}</option>`).join('');
+    sel.innerHTML = '<option value="all">All markets</option>' + syms.map(s => `<option>${esc(s)}</option>`).join('');
     sel.dataset.opts = want;
   }
   sel.value = syms.includes(F.symbol) ? F.symbol : 'all';
@@ -890,7 +1060,7 @@ function renderAnalytics() {
   const best = id => id === bestId ? '<span class="best-tag">Best</span>' : '';
 
   if (!sel) {
-    $('sum-title').textContent = 'Results by target';
+    $("sum-title").textContent = "Results by take-profit target";
     $('sum-hint').textContent = `${money(capital)} start · ${money(risk)} risk per trade · tap a row for details`;
     $('plans').innerHTML = `<table class="rtable"><thead><tr>
         <th>Target</th><th>Balance</th><th>Trades</th><th>Win rate</th><th>Per trade</th><th>Total</th>
@@ -952,13 +1122,13 @@ function renderPairs(sel) {
     if (!opts.length) return null;
     return { sym, ...opts.sort((a, b) => b.s.totalR - a.s.totalR)[0] };
   }).filter(Boolean).sort((a, b) => b.s.net - a.s.net);
-  $('pairs-hint').textContent = sel ? `At ${sel.p.name} · most profit first` : 'Each pair at its best target · most profit first';
+  $('pairs-hint').textContent = sel ? `At ${sel.p.name} · most profit first` : 'Each market at its best target, most profit first';
   drawPairs();
 }
 function drawPairs() {
   const sel = pairSel, shown = pageSlice('pairs', pairRows), start = (pages.pairs || 0) * PAGE;
   $('pairs').innerHTML = pairRows.length ? `<table class="rtable"><thead><tr>
-      <th>Pair</th>${sel ? '' : '<th>Best target</th>'}<th>Trades</th><th>Win rate</th><th>Per trade</th><th>Total</th></tr></thead><tbody>
+      <th>Market</th>${sel ? '' : '<th>Best target</th>'}<th>Trades</th><th>Win rate</th><th>Per trade</th><th>Total</th></tr></thead><tbody>
     ${shown.map((x, i) => `<tr class="${start + i < 3 && x.s.net > 0 ? 'top' : ''}">
       <td class="lead"><span class="rk">${start + i + 1}</span>${esc(x.sym)}</td>
       ${sel ? '' : `<td data-label="Best target"><span class="sw" style="background:${x.p.color};margin-right:6px"></span>${x.p.name}</td>`}
@@ -1086,7 +1256,7 @@ function renderFeed() {
       <div class="t1"><b>${esc(a.symbol)}</b> · ${esc(KIND_LABEL[a.kind] || a.kind)}</div>
       <div class="t1" style="color:var(--text2)">${esc(a.text)}</div>
       <div class="t2">${esc(clock(a.time))} · ${esc(ago(a.time))}</div></div></li>`;
-  }).join('') : `<li class="empty">${filter === 'all' ? 'Nothing yet. Setups, entries and results will appear here.' : 'Nothing of this kind yet.'}</li>`;
+  }).join('') : `<li class="empty">${filter === 'all' ? 'Nothing yet. Trade ideas, entries and results appear here.' : 'Nothing of this kind yet.'}</li>`;
 }
 
 $('filters').addEventListener('click', e => {
@@ -1106,9 +1276,9 @@ function renderCards() {
   $('watch-sec').hidden = cardFilter !== 'all';
   $('active-count').textContent = active.length || '';
   const sorted = shown.sort((a, b) => sortKey(a) - sortKey(b) || a.symbol.localeCompare(b.symbol));
-  const none = cardFilter === 'trades' ? 'No paper trades open right now. One opens when an entry is reached.'
-    : cardFilter === 'held' ? 'No setups waiting for the 1h trend right now.'
-    : 'No setups right now. You\'ll get a “1/2 Get ready” email when one starts.';
+  const none = cardFilter === 'trades' ? 'No practice trades running. One starts when a trade idea reaches its entry.'
+    : cardFilter === 'held' ? 'No trade ideas waiting for the 1h chart right now.'
+    : 'No trade ideas right now. A card appears here, and you get a “[1/2] Get ready” email, when one starts.';
   $('cards').innerHTML = sorted.length ? sorted.map(s => card(s, d.settings)).join('') : `<div class="none-card">${none}</div>`;
   document.querySelectorAll('#cardfilters .chip').forEach(x => x.classList.toggle('on', x.dataset.c === cardFilter));
   document.querySelectorAll('button.tile[data-show]').forEach(x => x.classList.toggle('on', x.dataset.show === cardFilter));
@@ -1145,6 +1315,23 @@ function closeLog() { $("log-modal").hidden = true; document.body.classList.remo
 document.querySelectorAll("[data-log]").forEach(b => b.addEventListener("click", () => openLog(b.dataset.log)));
 $("log-tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showPane(b.dataset.p); });
 $("log-close").addEventListener("click", closeLog);
+// ── How it works (guide) ──
+function openGuide(id) {
+  const m = $("guide-modal");
+  m.hidden = false; document.body.classList.add("modal-open");
+  const body = m.querySelector(".modal-body");
+  const target = id && document.getElementById(id);
+  body.scrollTop = target ? target.offsetTop - body.offsetTop - 4 : 0;
+}
+function closeGuide() { $("guide-modal").hidden = true; if ($("log-modal").hidden) document.body.classList.remove("modal-open"); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-guide]"); if (b) { closeLog(); openGuide(b.dataset.guide); } });
+document.querySelector('[data-close="guide-modal"]').addEventListener("click", closeGuide);
+$("guide-modal").addEventListener("click", e => { if (e.target === $("guide-modal")) closeGuide(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("guide-modal").hidden) closeGuide(); });
+// First visit: a short welcome until hidden
+let welcomeHidden = false; try { welcomeHidden = localStorage.getItem("welcomeHidden") === "1"; } catch (e) {}
+$("welcome").hidden = welcomeHidden;
+$("welcome-x").addEventListener("click", () => { $("welcome").hidden = true; try { localStorage.setItem("welcomeHidden", "1"); } catch (e) {} });
 $("log-modal").addEventListener("click", e => { if (e.target === $("log-modal")) closeLog(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("log-modal").hidden) closeLog(); });
 
@@ -1175,6 +1362,7 @@ function setTab(t) {
 $('tabbar').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   if (b.dataset.t === 'activity') return openLog('activity'); // a pop-up, not a page
+  if (b.dataset.t === 'guide') return openGuide('g-what');
   setTab(b.dataset.t); window.scrollTo(0, 0);
 });
 try { const t = localStorage.getItem('tab'); if (t === 'markets' || t === 'results') setTab(t); } catch (e) {}
@@ -1206,7 +1394,16 @@ function render(d) {
   clockOffset = d.serverTime - Date.now();
   const st = d.settings;
   TF = st.timeframe || '15m'; TF_MS = parseInt(TF, 10) * 60000;
-  $('tf-title').textContent = TF;
+  document.querySelectorAll('.g-nsym').forEach(x => { x.textContent = d.symbols.length; });
+  document.querySelectorAll('.g-retrace').forEach(x => { x.textContent = st.entryRetracePct; });
+  document.querySelectorAll('.g-risk').forEach(x => { x.textContent = money(st.riskPerTrade || 5); });
+  const mode = st.htfFilter ? (st.htfMode || 'hold') : 'off';
+  document.querySelector('#cardfilters [data-c="held"]').hidden = mode !== 'hold';
+  $('g-step1').textContent = mode === 'off'
+    ? 'The app notes whether the 1-hour chart is going up or down, but it does not block ideas that go against it.'
+    : mode === 'hold'
+      ? 'The 1-hour chart must be going the same way as the idea: higher highs and higher lows to buy, lower highs and lower lows to sell. If the 15m signal comes first, the idea waits (purple card) and nothing is sent until the 1h agrees.'
+      : 'The app first checks the 1-hour chart: higher highs and higher lows means it only looks for buys, lower highs and lower lows means only sells. With no clear 1h direction, that market gets no trade ideas. If the 1h direction changes before the entry, the idea is cancelled.';
 
   const h = health(d);
   $('feed-pill').className = 'pill ' + h.level;
@@ -1220,7 +1417,7 @@ function render(d) {
   const settingsText = `Swing ${st.swingSize} · Entry ${st.entryRetracePct}% · Spread ${st.spreadPct}%`;
   $('settings-pill').textContent = settingsText;
   $('settings-pill').title = `Swing size ${st.swingSize} candles each side · entry at ${st.entryRetracePct}% pullback · stop ${st.stopBufferPct}% of the move beyond the start · spread ${st.spreadPct}% of price`;
-  $('footer-settings').textContent = `${TF} · ${settingsText} · Alerts only, nothing is ever ordered`;
+  $('footer-settings').textContent = `${TF} candles · ${settingsText}`;
 
   const active = d.symbols.filter(s => s.ready && (s.setup || s.openTrades.length));
   const watching = d.symbols.filter(s => !active.includes(s));
@@ -1228,14 +1425,14 @@ function render(d) {
   const heldN = d.symbols.filter(s => s.setup && s.setup.waitingHtf && !s.openTrades.length).length;
   const near = waiting.filter(s => (s.pullbackPct ?? 0) >= st.entryRetracePct * 0.8);
   $('t-waiting').textContent = waiting.length;
-  $('t-waiting-sub').textContent = [near.length ? `${near.length} near entry` : '', heldN ? `${heldN} waiting for 1h` : ''].filter(Boolean).join(' · ') || `of ${d.symbols.length} watched`;
+  $('t-waiting-sub').textContent = [near.length ? `${near.length} almost at entry` : '', heldN ? `${heldN} waiting for 1h` : ''].filter(Boolean).join(' · ') || `${d.symbols.length} markets watched`;
   const openN = d.symbols.reduce((n, s) => n + s.openTrades.length, 0);
   $('t-open').textContent = openN;
   $('t-open-sub').textContent = openN ? d.symbols.filter(s => s.openTrades.length).map(s => s.symbol).join(', ') : 'none right now';
   const s2 = d.paper.stats2;
-  $('t-r2').textContent = s2.trades ? r(s2.totalR) : '—';
+  $('t-r2').textContent = s2.trades ? money(s2.totalR * (st.riskPerTrade || 5), true) : '—';
   $('t-r2').style.color = !s2.trades ? '' : s2.totalR > 0 ? 'var(--bull)' : s2.totalR < 0 ? 'var(--bear)' : '';
-  $('t-r2-sub').textContent = s2.trades ? `${s2.trades} trades · ${(s2.winRate * 100).toFixed(0)}% wins` : 'no closed trades yet';
+  $('t-r2-sub').textContent = s2.trades ? `${s2.trades} trades, ${(s2.winRate * 100).toFixed(0)}% won` : 'no finished trades yet';
   const today = new Date(now()); today.setHours(0, 0, 0, 0);
   const todays = d.emails.filter(e => e.sent_at >= today.getTime());
   $('t-emails').textContent = todays.filter(e => e.status === 'sent').length;
@@ -1248,15 +1445,15 @@ function render(d) {
   renderCards();
   const order = { bullish: 0, bearish: 1 };
   const w = [...watching].sort((a, b) => (order[a.trend] ?? 2) - (order[b.trend] ?? 2) || a.symbol.localeCompare(b.symbol));
-  $('rows').innerHTML = w.length ? w.map(row).join('') : '<li class="empty">Every symbol has a setup or trade.</li>';
+  $('rows').innerHTML = w.length ? w.map(row).join('') : '<li class="empty">Every market has a trade idea or practice trade.</li>';
   $('watch-count').textContent = w.length || '';
-  $('watch-hint').textContent = `Being watched. A setup starts when a ${TF} candle closes above or below these levels.`;
+  $('watch-hint').textContent = mode === 'strict' || mode === 'early' ? 'No trade idea yet. The 1h direction decides which way each market can go.' : `No trade idea yet. One starts when a ${TF} candle closes beyond these levels.`;
 
   fillSymbolFilter(d);
   renderAnalytics();
 
   const res = v => v ? `<span class="res ${v}">${v === 'win' ? 'Win' : v === 'loss' ? 'Loss' : 'Open'}</span>` : '<span class="res open" title="Not tracked when this trade was saved">—</span>';
-  const none = 'No paper trades yet. One is added each time an entry is reached.';
+  const none = 'No practice trades yet. One is added each time a trade idea reaches its entry.';
   const trades = pageSlice('trades', d.paper.trades);
   $('trades').innerHTML = trades.length ? trades.map(t => `<tr>
       <td>${esc(clock(t.entry_time))}</td><td><b>${esc(t.symbol)}</b></td><td>${side(t.direction)}</td><td>${htfText(t)}</td>
@@ -1293,7 +1490,7 @@ function updateNotifyBtn() {
   const b = $('notify-btn'), l = $('notify-lbl');
   if (!('Notification' in window)) { l.textContent = 'Browser alerts: not supported'; b.title = l.textContent; b.disabled = true; return; }
   const p = Notification.permission;
-  l.textContent = p === 'granted' ? 'Browser alerts: on' : p === 'denied' ? 'Browser alerts: blocked' : 'Turn on browser alerts';
+  l.textContent = p === 'granted' ? 'Pop-up alerts: on' : p === 'denied' ? 'Pop-up alerts: blocked' : 'Turn on pop-up alerts';
   b.title = l.textContent;
   b.classList.toggle('on', p === 'granted');
 }

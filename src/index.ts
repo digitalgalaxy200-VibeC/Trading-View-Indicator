@@ -24,12 +24,14 @@ const params: StrategyParams = {
   stopBuffer: config.stopBufferPct / 100,
   spread: config.spreadPct / 100,
   htfFilter: config.htfFilter,
+  htfMode: config.htfMode,
+  htfSwing: config.htfSwing > 0 ? config.htfSwing : undefined,
 };
 
 console.log('============================================');
 console.log(`🚀 ${config.timeframe} Continuation Engine starting (alerts only)`);
 console.log(`Symbols: ${config.symbols.join(', ')}`);
-console.log(`Swing size: ${params.swingSize} candles each side | Entry: ${config.entryRetracePct}% pullback | Stop buffer: ${config.stopBufferPct}% of move | Spread: ${config.spreadPct}% of price | 1h trend filter: ${config.htfFilter ? 'ON (setups wait until the 1h trend agrees)' : 'off (tag only)'}`);
+console.log(`Swing size: ${params.swingSize} candles each side | Entry: ${config.entryRetracePct}% pullback | Stop buffer: ${config.stopBufferPct}% of move | Spread: ${config.spreadPct}% of price | 1h trend filter: ${config.htfFilter ? `ON, mode ${config.htfMode}${config.htfSwing > 0 ? `, 1h swing ${config.htfSwing}` : ''}` : 'off (tag only)'}`);
 console.log(`Database: ${config.dbPath}`);
 if (isOnRailway && !hasRailwayVolume && !process.env.DB_PATH) {
   console.warn('⚠️  No Railway volume attached: the database will be ERASED on every redeploy.');

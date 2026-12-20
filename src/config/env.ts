@@ -75,6 +75,10 @@ export const config = {
   spreadPct: optionalNumber('SPREAD_PCT', 0.025),
   /** 'on' = only start setups that agree with the 1h trend. Default 'off': every setup is tagged with the 1h trend, nothing is skipped. */
   htfFilter: optionalEnv('HTF_FILTER', 'on').trim().toLowerCase() !== 'off',
+  /** How the 1h trend is used: 'hold' (15m setup first, held until the 1h agrees), 'strict' or 'early' (1h direction first). */
+  htfMode: (['hold', 'strict', 'early'].includes(optionalEnv('HTF_MODE', 'hold').trim().toLowerCase()) ? optionalEnv('HTF_MODE', 'hold').trim().toLowerCase() : 'hold') as 'hold' | 'strict' | 'early',
+  /** Swing size for the 1h trend, in 1h candles each side. Blank = same as PIVOT_LENGTH. */
+  htfSwing: optionalNumber('HTF_SWING', 0),
   /** $ risked per trade; the emails and dashboard show the lot size for it (entry to stop). */
   riskPerTrade: optionalNumber('RISK_PER_TRADE', 5),
   /** Lot step per symbol, e.g. "R_75:0.001,R_10:0.01". Unlisted symbols use the built-in table. Check yours in MT5. */

@@ -50,8 +50,19 @@ export interface StrategyParams {
    * and which levels get hit. 0 = no spread.
    */
   spread?: number;
-  /** If true, only start setups whose direction matches the 1h trend. Default false (tag only). */
+  /** If true, the 1h trend must agree before a setup can alert or enter (see htfMode). Default false (tag only). */
   htfFilter?: boolean;
+  /**
+   * How the 1h trend is used when htfFilter is on:
+   *  'hold'   (default, live) a 15m setup in either direction starts; if the 1h does not agree it is held until it does.
+   *  'strict' 1h first: only 15m setups in the 1h direction start (15m still needs HH+HL / LL+LH);
+   *           a waiting setup is cancelled if the 1h trend changes.
+   *  'early'  1h first: in the 1h direction, the first 15m close beyond the last 15m swing starts a setup
+   *           (no 15m HH+HL needed); cancelled if the 1h trend changes.
+   */
+  htfMode?: 'hold' | 'strict' | 'early';
+  /** Swing size for the 1h trend (1h candles each side). Default: same as swingSize. */
+  htfSwing?: number;
 }
 
 /** Paper targets tracked for every trade: 1:1, 2:1, 2.5:1. Each is settled separately. */
@@ -281,7 +292,7 @@ export function onCandleClose(state: StrategyState, c: Candle, p: StrategyParams
   actions.push(...resolveTradesOnCandle(state, c, p));
 
   // 1h trend, from the closed candles (used to tag, and optionally filter, new setups)
-  state.htfTrend = computeHtfTrend(state.candles, p.swingSize);
+  state.htfTrend = computeHtfTrend(state.candles, p.htfSwing ?? p.swingSize);
 
   // 1) Waiting setup: keep the extreme in sync with the candle, then the cancel rule
   const su = state.setup;
@@ -307,6 +318,12 @@ export function onCandleClose(state: StrategyState, c: Candle, p: StrategyParams
     state.setup.waitingHtf = false;
     state.setup.htfTrend = state.htfTrend;
     actions.push({ kind: 'SETUP_READY', setup: { ...state.setup } });
+  }
+
+  // 1c) 1h-first modes: a waiting setup is cancelled when the 1h trend no longer agrees
+  if (state.setup && p.htfFilter && (p.htfMode ?? 'hold') !== 'hold' && state.htfTrend !== state.setup.direction) {
+    actions.push({ kind: 'SETUP_CANCELLED', setup: { ...state.setup }, time: c.time, reason: `The 1h trend changed to ${state.htfTrend}` });
+    state.setup = null;
   }
 
   // 2) New confirmed swing?
@@ -356,7 +373,10 @@ function checkBreak(state: StrategyState, c: Candle, dir: Direction, p: Strategy
   const prevSwing = swings[swings.length - 2];
   const prevOpp = [...opposite].reverse().find(s => s.time < swing.time);
   let reason = '';
+  const mode = p.htfFilter ? (p.htfMode ?? 'hold') : 'hold';
   if (state.openTrades.length) reason = `a paper trade on this pair is still open`;
+  else if (mode !== 'hold' && state.htfTrend !== dir) reason = `1h trend is ${state.htfTrend}, not ${dir}`;
+  else if (mode === 'early') { /* 1h direction is enough: the 15m break itself is the trigger */ }
   else if (!prevSwing) reason = `not enough swing history`;
   else if (bull ? !(swing.price > prevSwing.price) : !(swing.price < prevSwing.price)) {
     reason = `no ${bull ? 'higher high' : 'lower low'}: broken swing ${word} ${swing.price} vs previous ${prevSwing.price}`;
@@ -390,7 +410,7 @@ function checkBreak(state: StrategyState, c: Candle, dir: Direction, p: Strategy
     extremeTime: c.time,
     entry: 0, stop: 0, target1: 0, target2: 0, target3: 0,
     htfTrend: state.htfTrend,
-    waitingHtf: !!p.htfFilter && state.htfTrend !== dir,
+    waitingHtf: mode === 'hold' && !!p.htfFilter && state.htfTrend !== dir,
   };
   applyLevels(setup, p);
   state.setup = setup;
