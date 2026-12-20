@@ -19,8 +19,13 @@
  *              or a newer valid break replaces the setup.
  *
  *  1h trend: the same HH+HL / LL+LH rule on 1h candles built from the closed
- *  candles. Every setup is tagged with it; with htfFilter on, setups against
- *  it are not started.
+ *  candles. Every setup is tagged with it. With htfFilter on, a 15m setup
+ *  that does not agree with the 1h trend is HELD: no alert and no entry
+ *  until the 1h trend agrees. If price reaches the entry first, it is
+ *  cancelled.
+ *
+ *  One trade per pair: while a paper trade on a symbol is still open (any
+ *  target not yet settled), no new setup starts on that symbol.
  *
  *  Swings: a candle whose high (low) beats `swingSize` candles on each side.
  *  It is only known `swingSize` candles later.
@@ -82,7 +87,8 @@ export interface Setup {
   target1: number;           // 1:1
   target2: number;           // 2:1
   target3: number;           // 2.5:1
-  htfTrend: Trend;           // 1h trend when the break happened
+  htfTrend: Trend;           // 1h trend when the break happened (updated when a held setup is released)
+  waitingHtf: boolean;       // held: the 15m setup is valid but the 1h trend does not agree yet
 }
 
 export type TradeResult = 'open' | 'win' | 'loss';
@@ -129,6 +135,7 @@ export type StrategyAction =
   | { kind: 'SWING'; swing: SwingPoint }
   | { kind: 'BREAK'; direction: Direction; swing: SwingPoint; time: number; close: number; valid: boolean; reason: string }
   | { kind: 'SETUP_READY'; setup: Setup }
+  | { kind: 'SETUP_HELD'; setup: Setup }   // valid on 15m, waiting for the 1h trend to agree
   | { kind: 'SETUP_CANCELLED'; setup: Setup; reason: string; time: number }
   | { kind: 'ENTRY_REACHED'; setup: Setup; trade: PaperTrade; price: number; time: number }
   | { kind: 'TRADE_RESULT'; trade: PaperTrade; target: TargetNo; result: 'win' | 'loss'; price: number; time: number };
@@ -195,7 +202,10 @@ export function onPrice(
       applyLevels(su, p);
     }
     const fillPx = enterPx(su.direction, price, p);
-    if (bull ? fillPx <= su.entry : fillPx >= su.entry) {
+    if ((bull ? fillPx <= su.entry : fillPx >= su.entry) && su.waitingHtf) {
+      actions.push({ kind: 'SETUP_CANCELLED', setup: { ...su }, time, reason: 'Price reached the entry before the 1h trend agreed' });
+      state.setup = null;
+    } else if (bull ? fillPx <= su.entry : fillPx >= su.entry) {
       const trade: PaperTrade = {
         setupId: su.id, symbol: su.symbol, direction: su.direction,
         entry: su.entry, stop: su.stop,
@@ -292,6 +302,13 @@ export function onCandleClose(state: StrategyState, c: Candle, p: StrategyParams
     }
   }
 
+  // 1b) Held setup: release it once the 1h trend agrees
+  if (state.setup && state.setup.waitingHtf && state.htfTrend === state.setup.direction) {
+    state.setup.waitingHtf = false;
+    state.setup.htfTrend = state.htfTrend;
+    actions.push({ kind: 'SETUP_READY', setup: { ...state.setup } });
+  }
+
   // 2) New confirmed swing?
   const pivot = detectNewPivot(state.candles, p.swingSize);
   if (pivot) {
@@ -339,14 +356,13 @@ function checkBreak(state: StrategyState, c: Candle, dir: Direction, p: Strategy
   const prevSwing = swings[swings.length - 2];
   const prevOpp = [...opposite].reverse().find(s => s.time < swing.time);
   let reason = '';
-  if (!prevSwing) reason = `not enough swing history`;
+  if (state.openTrades.length) reason = `a paper trade on this pair is still open`;
+  else if (!prevSwing) reason = `not enough swing history`;
   else if (bull ? !(swing.price > prevSwing.price) : !(swing.price < prevSwing.price)) {
     reason = `no ${bull ? 'higher high' : 'lower low'}: broken swing ${word} ${swing.price} vs previous ${prevSwing.price}`;
   } else if (!prevOpp) reason = `not enough swing history`;
   else if (bull ? !(startPrice > prevOpp.price) : !(startPrice < prevOpp.price)) {
     reason = `no ${bull ? 'higher low' : 'lower high'}: starting ${bull ? 'low' : 'high'} ${startPrice} vs previous swing ${bull ? 'low' : 'high'} ${prevOpp.price}`;
-  } else if (p.htfFilter && state.htfTrend !== dir) {
-    reason = `1h trend is ${state.htfTrend}, not ${dir}`;
   }
 
   const valid = reason === '';
@@ -374,10 +390,11 @@ function checkBreak(state: StrategyState, c: Candle, dir: Direction, p: Strategy
     extremeTime: c.time,
     entry: 0, stop: 0, target1: 0, target2: 0, target3: 0,
     htfTrend: state.htfTrend,
+    waitingHtf: !!p.htfFilter && state.htfTrend !== dir,
   };
   applyLevels(setup, p);
   state.setup = setup;
-  actions.push({ kind: 'SETUP_READY', setup: { ...setup } });
+  actions.push({ kind: setup.waitingHtf ? 'SETUP_HELD' : 'SETUP_READY', setup: { ...setup } });
   return actions;
 }
 

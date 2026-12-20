@@ -22,6 +22,7 @@
     --text2: #a5b4c8;
     --muted: #64748b;
     --accent: #3b82f6;
+    --held: #a78bfa;
     --bull: #10b981;
     --bull-bg: rgba(16, 185, 129, .12);
     --bear: #f05252;
@@ -119,6 +120,11 @@
   /* Three plain states, each with its own colour: in a trade (blue), almost at entry (amber), waiting (grey) */
   .card { --st: #7c8ba1; --st-bg: rgba(124,139,161,.14); border-color: var(--border); border-left: 4px solid var(--st); }
   .card.near { --st: var(--warn); --st-bg: var(--warn-bg); border-color: rgba(245,158,11,.45); border-left-color: var(--st); }
+  .card.held { --st: var(--held); --st-bg: rgba(167,139,250,.14); border-color: rgba(167,139,250,.35); border-left-color: var(--st); }
+  .card.held .levels, .card.held .bar { opacity: .7; }
+  .section-head .count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: rgba(148,163,184,.14); color: var(--text2); font-size: 11.5px; font-weight: 700; vertical-align: 2px; }
+  .section-head .count:empty { display: none; }
+  section[hidden] { display: none; }
   .card.intrade { --st: var(--accent); --st-bg: rgba(59,130,246,.15); border-color: rgba(59,130,246,.5); border-left-color: var(--st); }
   .status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
   .status .tag {
@@ -171,10 +177,13 @@
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
   .rows { list-style: none; }
   .row {
-    display: grid; grid-template-columns: 110px 130px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    display: grid; grid-template-columns: 100px 120px 120px minmax(0, 1fr) auto; align-items: center; gap: 12px;
     padding: 11px 16px; border-top: 1px solid var(--border); color: var(--text);
   }
   .rows li:first-child .row { border-top: 0; }
+  .row-head { color: var(--muted); font-size: 11.5px; padding: 0 16px 6px; border: 0; }
+  .row-head:hover { background: none; }
+  .row-head span:last-child { text-align: right; }
   .row:hover { background: rgba(255,255,255,.025); text-decoration: none; }
   .row .sym { font-size: 14px; }
   .row .lvls { color: var(--text2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -329,7 +338,9 @@
     .cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 
     .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "sym price" "lvls tr"; gap: 2px 10px; padding: 11px 14px; }
+    .row-head { display: none; }
     .row .sym { grid-area: sym; }
+    .row .tr.h1 { display: none; }
     .row .tr { grid-area: tr; text-align: right; }
     .row .lvls { grid-area: lvls; font-size: 12px; }
     .row .price { grid-area: price; }
@@ -435,26 +446,30 @@
     <div>
       <section data-tab="markets" id="setups-sec">
         <div class="section-head">
-          <h2>Setups &amp; trades</h2>
+          <h2>Active pairs <span class="count" id="active-count"></span></h2>
+          <span class="hint">One card per pair that has a setup or an open paper trade</span>
           <div class="legend">
             <span><i style="background:var(--accent)"></i>In a trade</span>
             <span><i style="background:var(--warn)"></i>Almost at entry</span>
             <span><i style="background:#7c8ba1"></i>Waiting for entry</span>
+            <span><i style="background:var(--held)"></i>Waiting for 1h trend (no alert yet)</span>
           </div>
           <div class="chips" id="cardfilters">
             <button class="chip on" data-c="all" type="button">All</button>
-            <button class="chip" data-c="setups" type="button">Setups waiting</button>
+            <button class="chip" data-c="setups" type="button">Waiting for entry</button>
+            <button class="chip" data-c="held" type="button">Waiting for 1h</button>
             <button class="chip" data-c="trades" type="button">Trades open</button>
           </div>
         </div>
         <div class="cards" id="cards"><div class="none-card">Loading…</div></div>
       </section>
 
-      <section data-tab="markets">
+      <section data-tab="markets" id="watch-sec">
         <div class="section-head">
-          <h2>Watching</h2>
+          <h2>Other pairs, no setup yet <span class="count" id="watch-count"></span></h2>
           <span class="hint" id="watch-hint">A setup starts when a candle closes beyond these levels</span>
         </div>
+        <div class="row row-head" aria-hidden="true"><span>Pair</span><span>15m trend</span><span>1h trend</span><span>Setup starts if a candle closes</span><span>Price</span></div>
         <div class="panel"><ul class="rows" id="rows"></ul></div>
       </section>
 
@@ -647,12 +662,17 @@ function card(s, settings) {
       </div>`;
   } else {
     const pb = s.pullbackPct === null ? null : Math.max(0, s.pullbackPct);
-    const near = pb !== null && pb >= entryPct * 0.8;
-    if (near) cls += ' near';
+    const held = su.waitingHtf;
+    const near = !held && pb !== null && pb >= entryPct * 0.8;
+    if (held) cls += ' held'; else if (near) cls += ' near';
     const fill = pb === null ? 0 : Math.min(100, pb);
-    body = `
+    const h1 = s.htfTrend === 'bullish' ? 'up' : s.htfTrend === 'bearish' ? 'down' : 'not clear';
+    body = held ? `
+      <div class="status"><span class="tag">Waiting for 1h trend</span>
+        <span class="why">The 15m setup is ready, but the 1h trend is <b>${h1}</b>. No alert and no entry until the 1h trend turns ${su.direction === 'bullish' ? 'up' : 'down'}. If price reaches the entry first, it is dropped.</span></div>` : `
       <div class="status"><span class="tag">${near ? 'Almost at entry' : 'Waiting for entry'}</span>
-        <span class="why">${near ? 'Price is close to the entry level' : 'Price needs to come back to the entry level'} · 1h trend ${htfText({ htf_trend: su.htfTrend, direction: su.direction })}</span></div>
+        <span class="why">${near ? 'Price is close to the entry level' : 'Price needs to come back to the entry level'} · 1h trend ${htfText({ htf_trend: su.htfTrend, direction: su.direction })}</span></div>`;
+    body += `
       <div>
         <div class="bar" title="How far price has pulled back from the ${su.direction === 'bullish' ? 'high' : 'low'}">
           <div class="fill" style="width:${fill}%"></div><div class="mark" style="left:calc(${entryPct}% - 1px)"></div>
@@ -687,6 +707,7 @@ function row(s) {
   return `<li><a class="row" href="${tvUrl(s.symbol)}" target="_blank" rel="noopener" title="Open ${TF} chart on TradingView">
     <span class="sym">${esc(s.symbol)}</span>
     ${s.ready ? trendText(s.trend) : '<span class="tr">—</span>'}
+    ${s.ready ? trendText(s.htfTrend).replace('class="tr', 'class="tr h1') : '<span class="tr h1">—</span>'}
     <span class="lvls">${lv}</span>
     ${priceHtml(s)}
   </a></li>`;
@@ -694,6 +715,7 @@ function row(s) {
 
 function sortKey(s) {
   if (s.openTrades.length) return 0;
+  if (s.setup?.waitingHtf) return 2;
   return 1 + (100 - Math.min(100, Math.max(0, s.pullbackPct ?? 0))) / 1000;
 }
 
@@ -1036,9 +1058,13 @@ let cardFilter = 'all';
 function renderCards() {
   const d = lastData; if (!d) return;
   const active = d.symbols.filter(s => s.ready && (s.setup || s.openTrades.length));
-  const shown = active.filter(s => cardFilter === 'all' || (cardFilter === 'trades' ? s.openTrades.length : !s.openTrades.length));
+  const kind = s => s.openTrades.length ? 'trades' : s.setup.waitingHtf ? 'held' : 'setups';
+  const shown = active.filter(s => cardFilter === 'all' || kind(s) === cardFilter);
+  $('watch-sec').hidden = cardFilter !== 'all';
+  $('active-count').textContent = active.length || '';
   const sorted = shown.sort((a, b) => sortKey(a) - sortKey(b) || a.symbol.localeCompare(b.symbol));
   const none = cardFilter === 'trades' ? 'No paper trades open right now. One opens when an entry is reached.'
+    : cardFilter === 'held' ? 'No setups waiting for the 1h trend right now.'
     : 'No setups right now. You\'ll get a “1/2 Get ready” email when one starts.';
   $('cards').innerHTML = sorted.length ? sorted.map(s => card(s, d.settings)).join('') : `<div class="none-card">${none}</div>`;
   document.querySelectorAll('#cardfilters .chip').forEach(x => x.classList.toggle('on', x.dataset.c === cardFilter));
@@ -1139,10 +1165,11 @@ function render(d) {
 
   const active = d.symbols.filter(s => s.ready && (s.setup || s.openTrades.length));
   const watching = d.symbols.filter(s => !active.includes(s));
-  const waiting = d.symbols.filter(s => s.setup && !s.openTrades.length);
+  const waiting = d.symbols.filter(s => s.setup && !s.setup.waitingHtf && !s.openTrades.length);
+  const heldN = d.symbols.filter(s => s.setup && s.setup.waitingHtf && !s.openTrades.length).length;
   const near = waiting.filter(s => (s.pullbackPct ?? 0) >= st.entryRetracePct * 0.8);
   $('t-waiting').textContent = waiting.length;
-  $('t-waiting-sub').textContent = near.length ? `${near.length} near entry` : `of ${d.symbols.length} watched`;
+  $('t-waiting-sub').textContent = [near.length ? `${near.length} near entry` : '', heldN ? `${heldN} waiting for 1h` : ''].filter(Boolean).join(' · ') || `of ${d.symbols.length} watched`;
   const openN = d.symbols.reduce((n, s) => n + s.openTrades.length, 0);
   $('t-open').textContent = openN;
   $('t-open-sub').textContent = openN ? d.symbols.filter(s => s.openTrades.length).map(s => s.symbol).join(', ') : 'none right now';
@@ -1163,7 +1190,8 @@ function render(d) {
   const order = { bullish: 0, bearish: 1 };
   const w = [...watching].sort((a, b) => (order[a.trend] ?? 2) - (order[b.trend] ?? 2) || a.symbol.localeCompare(b.symbol));
   $('rows').innerHTML = w.length ? w.map(row).join('') : '<li class="empty">Every symbol has a setup or trade.</li>';
-  $('watch-hint').textContent = `${w.length} of ${d.symbols.length} · a setup starts when a ${TF} candle closes above or below these levels`;
+  $('watch-count').textContent = w.length || '';
+  $('watch-hint').textContent = `Being watched. A setup starts when a ${TF} candle closes above or below these levels.`;
 
   fillSymbolFilter(d);
   renderAnalytics();

@@ -28,7 +28,7 @@ const params: StrategyParams = {
 console.log('============================================');
 console.log(`🚀 ${config.timeframe} Continuation Engine starting (alerts only)`);
 console.log(`Symbols: ${config.symbols.join(', ')}`);
-console.log(`Swing size: ${params.swingSize} candles each side | Entry: ${config.entryRetracePct}% pullback | Stop buffer: ${config.stopBufferPct}% of move | Spread: ${config.spreadPct}% of price | 1h trend filter: ${config.htfFilter ? 'ON (setups against the 1h trend are skipped)' : 'off (tag only)'}`);
+console.log(`Swing size: ${params.swingSize} candles each side | Entry: ${config.entryRetracePct}% pullback | Stop buffer: ${config.stopBufferPct}% of move | Spread: ${config.spreadPct}% of price | 1h trend filter: ${config.htfFilter ? 'ON (setups wait until the 1h trend agrees)' : 'off (tag only)'}`);
 console.log(`Database: ${config.dbPath}`);
 if (isOnRailway && !hasRailwayVolume && !process.env.DB_PATH) {
   console.warn('⚠️  No Railway volume attached: the database will be ERASED on every redeploy.');
@@ -82,7 +82,12 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         break;
       }
 
+      case 'SETUP_HELD':
+        console.log(`[${symbol}] Setup held (${a.setup.direction}): waiting for the 1h trend to agree (now ${a.setup.htfTrend})`);
+        break;
+
       case 'SETUP_CANCELLED':
+        if (a.setup.waitingHtf) { console.log(`[${symbol}] Held setup dropped (${a.setup.direction}): ${a.reason}`); break; } // never announced
         console.log(`[${symbol}] Setup cancelled (${a.setup.direction}, entry ${fmt(a.setup.entry)}): ${a.reason}`);
         record(a.time, symbol, 'cancelled', a.setup.direction, a.setup.entry, `${side(a.setup.direction)} setup cancelled: ${a.reason}`);
         break;

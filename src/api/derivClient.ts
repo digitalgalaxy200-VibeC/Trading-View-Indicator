@@ -43,7 +43,7 @@ export class DerivClient {
           ticks_history: symbol,
           style: 'candles',
           granularity,
-          count: 300, 
+          count: 600, // about 6 days of 15m candles, so the 1h trend has enough history
           end: 'latest',
           subscribe: 1,
         }));

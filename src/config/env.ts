@@ -74,7 +74,7 @@ export const config = {
   /** Spread as % of price, for paper results (buy fills on the ask, exits on the bid). Check yours in MT5. */
   spreadPct: optionalNumber('SPREAD_PCT', 0.025),
   /** 'on' = only start setups that agree with the 1h trend. Default 'off': every setup is tagged with the 1h trend, nothing is skipped. */
-  htfFilter: optionalEnv('HTF_FILTER', 'off').trim().toLowerCase() === 'on',
+  htfFilter: optionalEnv('HTF_FILTER', 'on').trim().toLowerCase() !== 'off',
 
   // ── DeepSeek (optional: one-sentence AI note in the email) ──
   deepseekApiKey: optionalEnv('DEEPSEEK_API_KEY', ''),

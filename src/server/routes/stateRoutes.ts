@@ -196,7 +196,7 @@ stateRoutes.get('/overview', (_req: Request, res: Response) => {
           setup: su ? {
             direction: su.direction, start: su.startPrice, extreme: su.extremePrice, entry: su.entry,
             stop: su.stop, target1: su.target1, target2: su.target2, target3: su.target3,
-            breakTime: su.breakTime, brokenSwing: su.brokenSwing.price, htfTrend: su.htfTrend,
+            breakTime: su.breakTime, brokenSwing: su.brokenSwing.price, htfTrend: su.htfTrend, waitingHtf: su.waitingHtf,
           } : null,
           pullbackPct,
           openTrades: s.openTrades.map(t => ({

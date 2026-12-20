@@ -34,6 +34,8 @@ All on 15m.
 | 5 | **Stop**: just below the starting low (`STOP_BUFFER_PCT` of the move, default 2%). |
 | 6 | **Targets**: 1:1 and 2:1 from entry. 2.5:1 is also tracked on paper. |
 | 7 | **Cancel** if a 15m candle closes below the starting low before entry, or if a newer valid break replaces the setup. The symbol then keeps watching. |
+| 8 | **1h trend** must agree (`HTF_FILTER`, on by default). Until it does, the setup is held: shown on the dashboard, no email, no entry. |
+| 9 | **One trade per pair**: while a paper trade on a symbol is open (stop not hit and 2.5:1 not reached), no new setup starts on that symbol, in either direction. |
 
 Zone detection and 5m confirmation are **not** built. Checking the zone is your job.
 
@@ -66,7 +68,7 @@ two are required:
 | `ENTRY_RETRACE_PCT` | `70` | Entry pullback % |
 | `STOP_BUFFER_PCT` | `2` | Stop distance beyond the start, % of the move |
 | `SPREAD_PCT` | `0.025` | Spread as % of price. **Check yours in MT5**: spread ÷ price × 100 |
-| `HTF_FILTER` | `off` | `off`: every setup is tagged with the 1h trend (agrees / against / no trend) and nothing is skipped. `on`: setups against the 1h trend are not started, so no emails for them |
+| `HTF_FILTER` | `on` | `on`: a 15m setup that does not agree with the 1h trend is **held**: it shows on the dashboard as "Waiting for 1h trend", with no email and no entry. Once the 1h trend agrees it becomes a normal setup and the "Get ready" email goes out. If price reaches the entry first, it is dropped. `off`: every setup is tagged with the 1h trend and nothing is held |
 | `EMAIL_FROM` | Resend test sender | Must be a domain verified in Resend |
 | `DEEPSEEK_API_KEY` | empty | Optional AI note; leave empty to skip |
 | `DASHBOARD_URL` | `http://localhost:3000` | Link used in emails |
