@@ -1,10 +1,20 @@
 import { StructureAlert, ZONE_REMINDER } from './structureAlertBuilder';
 import { getTradingViewUrl } from '../utils/tradingViewUrl';
+import { priceFmt, lotFmt } from '../utils/positionSize';
 
 // HTML for the two alert emails. Pure function (no settings, no sending) so it
 // can also be rendered for previews.
 
-const f = (n: number) => n.toFixed(2);
+const f = priceFmt;
+function sizeRows(alert: StructureAlert): string[] {
+  const p = alert.size;
+  if (!p) return [];
+  if (p.lots <= 0) return [row(`Lot size ($${p.risk.toFixed(2)} risk)`, `Too small: needs ${p.rawLots.toPrecision(2)} lots, below the ${p.step} step`, '#f59e0b')];
+  return [
+    row(`Lot size ($${p.risk.toFixed(2)} risk)`, `${lotFmt(p)} lots`, '#60a5fa', true),
+    row('How it is worked out', `Entry to stop ${f(p.distance)} × ${lotFmt(p)} lots = $${p.riskAtLots.toFixed(2)}`),
+  ];
+}
 const utc = (t: number) => new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -34,6 +44,7 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
         row('Target 1:1', f(alert.target), '#10b981', true),
         row('Target 2:1', f(alert.target2), '#10b981', true),
         ...(alert.target3 !== undefined ? [row('Target 2.5:1', f(alert.target3), '#10b981', true)] : []),
+        ...sizeRows(alert),
         ...(alert.htfTrend ? [row('1h trend', alert.htfTrend)] : []),
         row('Reached at', `${f(alert.reachedPrice!)} · ${utc(alert.reachedTime!)}`),
         row('Move measured (final)', `${f(alert.startPrice)} → ${f(alert.extremePrice)}`),
@@ -45,6 +56,7 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
         row('Target 1:1', f(alert.target), '#10b981', true),
         row('Target 2:1', f(alert.target2), '#10b981', true),
         ...(alert.target3 !== undefined ? [row('Target 2.5:1', f(alert.target3), '#10b981', true)] : []),
+        ...sizeRows(alert),
         ...(alert.htfTrend ? [row('1h trend', alert.htfTrend)] : []),
         row('Swing level broken', f(alert.bosPrice)),
         row(`Break candle (${tf}, open time)`, utc(alert.bosTime)),

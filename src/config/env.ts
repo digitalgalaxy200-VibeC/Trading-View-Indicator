@@ -75,6 +75,10 @@ export const config = {
   spreadPct: optionalNumber('SPREAD_PCT', 0.025),
   /** 'on' = only start setups that agree with the 1h trend. Default 'off': every setup is tagged with the 1h trend, nothing is skipped. */
   htfFilter: optionalEnv('HTF_FILTER', 'on').trim().toLowerCase() !== 'off',
+  /** $ risked per trade; the emails and dashboard show the lot size for it (entry to stop). */
+  riskPerTrade: optionalNumber('RISK_PER_TRADE', 5),
+  /** Lot step per symbol, e.g. "R_75:0.001,R_10:0.01". Symbols not listed use 0.001. Check yours in MT5. */
+  lotSteps: optionalEnv('LOT_STEPS', ''),
 
   // ── DeepSeek (optional: one-sentence AI note in the email) ──
   deepseekApiKey: optionalEnv('DEEPSEEK_API_KEY', ''),

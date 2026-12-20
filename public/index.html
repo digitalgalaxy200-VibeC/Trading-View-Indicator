@@ -121,7 +121,14 @@
   .card { --st: #7c8ba1; --st-bg: rgba(124,139,161,.14); border-color: var(--border); border-left: 4px solid var(--st); }
   .card.near { --st: var(--warn); --st-bg: var(--warn-bg); border-color: rgba(245,158,11,.45); border-left-color: var(--st); }
   .card.held { --st: var(--held); --st-bg: rgba(167,139,250,.14); border-color: rgba(167,139,250,.35); border-left-color: var(--st); }
-  .card.held .levels, .card.held .bar { opacity: .7; }
+  .card.held .levels, .card.held .bar, .card.held .lot { opacity: .7; }
+  .lot { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: baseline; padding: 7px 10px; border-radius: 8px;
+    background: rgba(59,130,246,.10); border: 1px solid rgba(59,130,246,.28); }
+  .lot .k { color: var(--text2); font-size: 12px; }
+  .lot .v { font-weight: 700; font-size: 15px; color: #93c5fd; text-align: right; }
+  .lot .how { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; }
+  .lot.warn { background: var(--warn-bg); border-color: rgba(245,158,11,.4); }
+  .lot.warn .v { color: var(--warn); }
   .section-head .count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: rgba(148,163,184,.14); color: var(--text2); font-size: 11.5px; font-weight: 700; vertical-align: 2px; }
   .section-head .count:empty { display: none; }
   section[hidden] { display: none; }
@@ -641,6 +648,16 @@ function trendText(t) {
 const isStale = s => s.priceTime && now() - s.priceTime > 90000;
 const priceHtml = s => `<span class="price" title="${isStale(s) ? 'No new price for over 90 seconds' : 'Live price'}" style="${isStale(s) ? 'color:var(--muted)' : ''}">${px(s.price)}</span>`;
 
+// Lot size for the chosen $ risk, worked out on the server from entry to stop (contract size 1)
+function lotRow(z) {
+  if (!z) return '';
+  const dp = Math.max(0, Math.round(-Math.log10(z.step)));
+  if (!(z.lots > 0)) return `<div class="lot warn"><span class="k">Lot size ($${z.risk.toFixed(2)} risk)</span><span class="v">Too small</span>
+    <span class="how">Needs ${z.rawLots.toPrecision(2)} lots, below the ${z.step} lot step</span></div>`;
+  return `<div class="lot"><span class="k">Lot size ($${z.risk.toFixed(2)} risk)</span><span class="v">${z.lots.toFixed(dp)} lots</span>
+    <span class="how">Entry to stop ${px(z.distance)} × ${z.lots.toFixed(dp)} lots = $${z.riskAtLots.toFixed(2)} risk</span></div>`;
+}
+
 // ── Card for a symbol with a setup or an open paper trade ──
 function card(s, settings) {
   const su = s.setup;
@@ -659,7 +676,8 @@ function card(s, settings) {
         <div class="lv tgt"><div class="k">1:1 · ${st('result1')}</div><div class="v">${px(trade.target1)}</div></div>
         <div class="lv tgt"><div class="k">2:1 · ${st('result2')}</div><div class="v">${px(trade.target2)}</div></div>
         <div class="lv tgt"><div class="k">2.5:1 · ${st('result3')}</div><div class="v">${px(trade.target3)}</div></div>
-      </div>`;
+      </div>
+      ${lotRow(trade.size)}`;
   } else {
     const pb = s.pullbackPct === null ? null : Math.max(0, s.pullbackPct);
     const held = su.waitingHtf;
@@ -686,6 +704,7 @@ function card(s, settings) {
         <div class="lv tgt"><div class="k">2:1</div><div class="v">${px(su.target2)}</div></div>
         <div class="lv tgt"><div class="k">2.5:1</div><div class="v">${px(su.target3)}</div></div>
       </div>
+      ${lotRow(su.size)}
       <div class="foot"><span>Move ${px(su.start)} → ${px(su.extreme)}</span><span class="r">Break ${esc(ago(su.breakTime + TF_MS))}</span></div>`;
   }
 

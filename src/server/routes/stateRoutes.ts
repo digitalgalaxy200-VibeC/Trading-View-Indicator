@@ -12,6 +12,7 @@ import { activityRepository } from '../../db/activityRepository';
 import { config } from '../../config/env';
 import { paperTradeRepository } from '../../db/paperTradeRepository';
 import { computeStats } from '../../engine/paperStats';
+import { positionSize, parseLotSteps } from '../../utils/positionSize';
 
 export const stateRoutes = Router();
 
@@ -167,6 +168,7 @@ stateRoutes.get('/paper', (_req: Request, res: Response) => {
 });
 
 // Everything the dashboard shows, in one request.
+const lotSteps = parseLotSteps(config.lotSteps);
 stateRoutes.get('/overview', (_req: Request, res: Response) => {
   try {
     const managers = getManagers();
@@ -197,10 +199,12 @@ stateRoutes.get('/overview', (_req: Request, res: Response) => {
             direction: su.direction, start: su.startPrice, extreme: su.extremePrice, entry: su.entry,
             stop: su.stop, target1: su.target1, target2: su.target2, target3: su.target3,
             breakTime: su.breakTime, brokenSwing: su.brokenSwing.price, htfTrend: su.htfTrend, waitingHtf: su.waitingHtf,
+            size: positionSize(symbol, su.entry, su.stop, config.riskPerTrade, lotSteps),
           } : null,
           pullbackPct,
           openTrades: s.openTrades.map(t => ({
             direction: t.direction, entry: t.entry, stop: t.stop, entryTime: t.entryTime, htfTrend: t.htfTrend,
+            size: positionSize(symbol, t.entry, t.stop, config.riskPerTrade, lotSteps),
             target1: t.target1, target2: t.target2, target3: t.target3,
             result1: t.result1, result2: t.result2, result3: t.result3,
           })),
@@ -217,7 +221,7 @@ stateRoutes.get('/overview', (_req: Request, res: Response) => {
       feed: getFeedStatus(),
       settings: {
         symbols: config.symbols, timeframe: config.timeframe, swingSize: config.pivotLength, entryRetracePct: config.entryRetracePct,
-        stopBufferPct: config.stopBufferPct, spreadPct: config.spreadPct, htfFilter: config.htfFilter,
+        stopBufferPct: config.stopBufferPct, spreadPct: config.spreadPct, htfFilter: config.htfFilter, riskPerTrade: config.riskPerTrade,
       },
       symbols,
       paper: {

@@ -1,4 +1,5 @@
 import { PaperTrade, Setup } from '../engine/strategyEngine';
+import { PositionSize, priceFmt, sizeLine, lotFmt } from '../utils/positionSize';
 
 export const ZONE_REMINDER = 'Check for a demand/supply zone near the entry before you trade.';
 
@@ -27,10 +28,12 @@ export interface StructureAlert {
   reachedPrice?: number;  // 'entry' only: live price that reached the entry
   reachedTime?: number;   // 'entry' only
   noReadyEmail?: boolean; // 'entry' only: setup found at startup, so no "Get ready" email went out
+  size?: PositionSize;    // lot size for the chosen $ risk, entry to stop
   rr: number;
 }
 
-const f = (n: number) => n.toFixed(2);
+const f = priceFmt;
+const sizeText = (p?: PositionSize) => p ? `Lot size for $${p.risk.toFixed(2)} risk: ${sizeLine(p)}\n\n` : '';
 
 /** Plain words for the 1h trend compared with the setup direction. */
 export function htfWords(direction: string, htf: string | undefined): string {
@@ -52,7 +55,7 @@ function words(dir: 'bullish' | 'bearish') {
 }
 
 /** Email 1: "Get ready" — break confirmed, planned levels. */
-export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m'): StructureAlert {
+export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m', size?: PositionSize): StructureAlert {
   const w = words(setup.direction);
   const subject = `[1/2] Get ready: ${setup.symbol} ${w.side.toLowerCase()} setup — planned entry ${f(setup.entry)}`;
 
@@ -65,8 +68,9 @@ export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m
     `Target 1:1: ${f(setup.target1)}\n` +
     `Target 2:1: ${f(setup.target2)}\n` +
     `Target 2.5:1: ${f(setup.target3)}\n\n` +
+    sizeText(size) +
     `1h trend: ${htfWords(setup.direction, setup.htfTrend)}\n\n` +
-    `These levels move while price keeps making a new ${w.hl}. You'll get an "Entry reached" email with the final levels.\n` +
+    `These levels (and the lot size) move while price keeps making a new ${w.hl}. You'll get an "Entry reached" email with the final levels.\n` +
     `The setup is cancelled if a ${tf} candle closes ${w.beyond === 'above' ? 'below' : 'above'} ${f(setup.startPrice)} first, or a newer break replaces it.\n\n` +
     `${ZONE_REMINDER}\n\n` +
     `Alert only. Nothing has been ordered.`;
@@ -88,14 +92,15 @@ export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m
     target2: setup.target2,
     target3: setup.target3,
     htfTrend: htfWords(setup.direction, setup.htfTrend),
+    size,
     rr: 1,
   };
 }
 
 /** Email 2: "Entry reached" — price is at the 70% level, final levels. */
-export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number, tf = '15m', noReadyEmail = false): StructureAlert {
+export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number, tf = '15m', noReadyEmail = false, size?: PositionSize): StructureAlert {
   const w = words(trade.direction);
-  const subject = `[2/2] Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}`;
+  const subject = `[2/2] Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}` + (size && size.lots > 0 ? ` — ${lotFmt(size)} lots` : '');
 
   const message =
     `EMAIL 2 OF 2 — ENTRY REACHED — ${trade.symbol} ${w.side.toLowerCase()} setup.\n\n` +
@@ -106,6 +111,7 @@ export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, 
     `Target 1:1: ${f(trade.target1)}\n` +
     `Target 2:1: ${f(trade.target2)}\n` +
     `Target 2.5:1: ${f(trade.target3)}\n\n` +
+    sizeText(size) +
     `1h trend: ${htfWords(trade.direction, trade.htfTrend)}\n\n` +
     `Move measured: ${f(setup.startPrice)} → ${f(setup.extremePrice)} (final). Break of ${f(setup.brokenSwing.price)} on the ${tf} candle that opened ${utc(setup.breakTime)}.\n\n` +
     `${ZONE_REMINDER}\n\n` +
@@ -131,6 +137,7 @@ export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, 
     htfTrend: htfWords(trade.direction, trade.htfTrend),
     reachedPrice: price,
     reachedTime: time,
+    size,
     rr: 1,
   };
 }

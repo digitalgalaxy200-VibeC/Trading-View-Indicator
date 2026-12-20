@@ -14,6 +14,7 @@ import { buildSetupAlert, buildEntryAlert } from './notification/structureAlertB
 import { generateSetupCommentary } from './api/deepseekClient';
 import { startServer } from './server/app';
 import { paperTradeRepository } from './db/paperTradeRepository';
+import { positionSize, parseLotSteps } from './utils/positionSize';
 
 // Alerts only: nothing in this system places, modifies or closes trades.
 
@@ -49,6 +50,8 @@ setManagers(managers);
 setStatusProvider(() => derivClient.getStatus());
 
 const fmt = (n: number) => n.toFixed(Math.abs(n) < 100 ? 4 : 2);
+const lotSteps = parseLotSteps(config.lotSteps);
+const sizeFor = (symbol: string, entry: number, stop: number) => positionSize(symbol, entry, stop, config.riskPerTrade, lotSteps);
 const side = (d: string) => (d === 'bullish' ? 'Buy' : 'Sell');
 
 function record(time: number, symbol: string, kind: Parameters<typeof activityRepository.insert>[2], direction: string | null, price: number | null, text: string): void {
@@ -73,7 +76,7 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         console.log(`[${symbol}] SETUP READY ${s.direction}: move ${fmt(s.startPrice)} → ${fmt(s.extremePrice)}, entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, T1 ${fmt(s.target1)}, T2 ${fmt(s.target2)}`);
         logBreakToDb(symbol, a);
         record(s.breakTime + timeframeMs, symbol, 'ready', s.direction, s.entry, `${side(s.direction)} setup: planned entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, targets ${fmt(s.target1)} / ${fmt(s.target2)}`);
-        const alert = buildSetupAlert(s, config.entryRetracePct, config.timeframe);
+        const alert = buildSetupAlert(s, config.entryRetracePct, config.timeframe, sizeFor(symbol, s.entry, s.stop));
         // Email 1 "Get ready". The AI note has a 4s limit and never blocks the email.
         generateSetupCommentary(s.direction, manager.getState().candles.slice(-50))
           .then(commentary => { (alert as any).__commentary = commentary; })
@@ -97,7 +100,7 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         // Email 2 "Entry reached": sent straight away, no AI note (speed matters here)
         // If the "Get ready" email was never sent (setup found while the app was starting up), say so.
         const readySent = activityRepository.exists(symbol, 'ready', a.setup.breakTime + timeframeMs);
-        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe, !readySent));
+        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe, !readySent, sizeFor(symbol, a.trade.entry, a.trade.stop)));
         notificationEngine.sendStructureAlertsNow();
         paperTradeRepository.insert(a.trade);
         record(a.time, symbol, 'entry', a.trade.direction, a.price, `${side(a.trade.direction)} entry reached at ${fmt(a.price)}: stop ${fmt(a.trade.stop)}, targets ${fmt(a.trade.target1)} / ${fmt(a.trade.target2)}`);
