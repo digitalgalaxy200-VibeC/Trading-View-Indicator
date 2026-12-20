@@ -79,6 +79,8 @@ export const config = {
   htfMode: (['hold', 'strict', 'early'].includes(optionalEnv('HTF_MODE', 'hold').trim().toLowerCase()) ? optionalEnv('HTF_MODE', 'hold').trim().toLowerCase() : 'hold') as 'hold' | 'strict' | 'early',
   /** Swing size for the 1h trend, in 1h candles each side. Blank = same as PIVOT_LENGTH. */
   htfSwing: optionalNumber('HTF_SWING', 0),
+  /** 'on' = also email "[1/2] Get ready" when a setup starts. Default 'off': only "[2/2] Entry reached" is emailed. */
+  getReadyEmails: optionalEnv('GET_READY_EMAILS', 'off').trim().toLowerCase() === 'on',
   /** $ risked per trade; the emails and dashboard show the lot size for it (entry to stop). */
   riskPerTrade: optionalNumber('RISK_PER_TRADE', 5),
   /** Lot step per symbol, e.g. "R_75:0.001,R_10:0.01". Unlisted symbols use the built-in table. Check yours in MT5. */

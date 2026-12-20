@@ -540,7 +540,7 @@
   <div class="welcome" id="welcome" data-tab="markets" hidden>
     <div>
       <h2>New here? Start with this</h2>
-      <p>This app watches <span class="g-nsym">11</span> markets. When one shows a trade idea, a card appears below and you get an email. Each card shows 4 steps, from the 1-hour direction to a practice trade, and lights up the step it's on. It never places trades.</p>
+      <p>This app watches <span class="g-nsym">11</span> markets. When one shows a trade idea, a card appears below, and you get an email when price reaches the entry. Each card shows 4 steps, from the 1-hour direction to a practice trade, and lights up the step it's on. It never places trades.</p>
       <div class="acts"><button class="btn primary" type="button" data-guide="g-steps">Show me how it works</button><button class="btn" type="button" id="welcome-x">Got it, hide this</button></div>
     </div>
   </div>
@@ -714,7 +714,7 @@
         <p>Each card has a track with these steps. The lit-up circle is where that market is now.</p>
         <ol class="steps">
           <li><i>1</i><div><b>1h direction.</b> <span id="g-step1">The 1-hour chart must be going the same way as the idea: making higher highs and higher lows to buy, lower highs and lower lows to sell. If it isn't, there is no alert.</span></div></li>
-          <li><i>2</i><div><b>15m signal.</b> The 15-minute chart breaks out the same way: a candle closes beyond its last high (buy) or last low (sell). This is the <b>trade idea</b>, and you get a <b>[1/2] Get ready</b> email.</div></li>
+          <li><i>2</i><div><b>15m signal.</b> The 15-minute chart breaks out the same way: a candle closes beyond its last high (buy) or last low (sell). This is the <b>trade idea</b>. It shows here as a card<span class="g-ready"></span>.</div></li>
           <li><i>3</i><div><b>Back to entry.</b> Price usually comes back part of the way before moving on. The app waits until it has come <b><span class="g-retrace">70</span>% of the way back</b>. That level is the <b>entry</b>, and you get a <b>[2/2] Entry reached</b> email.</div></li>
           <li><i>4</i><div><b>Practice trade.</b> From the entry, the app follows the trade on live prices until it reaches the stop loss or a take-profit level, then records a win or a loss.</div></li>
         </ol>
@@ -1278,7 +1278,7 @@ function renderCards() {
   const sorted = shown.sort((a, b) => sortKey(a) - sortKey(b) || a.symbol.localeCompare(b.symbol));
   const none = cardFilter === 'trades' ? 'No practice trades running. One starts when a trade idea reaches its entry.'
     : cardFilter === 'held' ? 'No trade ideas waiting for the 1h chart right now.'
-    : 'No trade ideas right now. A card appears here, and you get a “[1/2] Get ready” email, when one starts.';
+    : 'No trade ideas right now. A card appears here when one starts.';
   $('cards').innerHTML = sorted.length ? sorted.map(s => card(s, d.settings)).join('') : `<div class="none-card">${none}</div>`;
   document.querySelectorAll('#cardfilters .chip').forEach(x => x.classList.toggle('on', x.dataset.c === cardFilter));
   document.querySelectorAll('button.tile[data-show]').forEach(x => x.classList.toggle('on', x.dataset.show === cardFilter));
@@ -1398,6 +1398,7 @@ function render(d) {
   document.querySelectorAll('.g-retrace').forEach(x => { x.textContent = st.entryRetracePct; });
   document.querySelectorAll('.g-risk').forEach(x => { x.textContent = money(st.riskPerTrade || 5); });
   const mode = st.htfFilter ? (st.htfMode || 'hold') : 'off';
+  document.querySelectorAll('.g-ready').forEach(x => { x.innerHTML = st.getReadyEmails ? ', and you get a <b>[1/2] Get ready</b> email' : ' (no email yet: you only get one when the entry is reached)'; });
   document.querySelector('#cardfilters [data-c="held"]').hidden = mode !== 'hold';
   $('g-step1').textContent = mode === 'off'
     ? 'The app notes whether the 1-hour chart is going up or down, but it does not block ideas that go against it.'
@@ -1481,7 +1482,7 @@ let lastSeenId = null;
 function notifyNew(activity) {
   const maxId = activity.reduce((m, a) => Math.max(m, a.id), 0);
   if (lastSeenId !== null && 'Notification' in window && Notification.permission === 'granted') {
-    activity.filter(a => a.id > lastSeenId && (a.kind === 'ready' || a.kind === 'entry')).reverse()
+    activity.filter(a => a.id > lastSeenId && ((a.kind === 'ready' && lastData?.settings.getReadyEmails) || a.kind === 'entry')).reverse()
       .forEach(a => new Notification(`${a.symbol}: ${KIND_LABEL[a.kind]}`, { body: a.text }));
   }
   lastSeenId = maxId;

@@ -13,7 +13,7 @@ trade yourself.
 2. It then follows live prices over Deriv's public WebSocket (no login needed).
 3. On each closed 15m candle it updates swings, trend and setups (rules below).
 4. It sends two emails per setup:
-   - **Get ready**: a break is confirmed. Shows the planned entry, stop and targets.
+   - **Get ready**: a break is confirmed. Shows the planned entry, stop and targets. Off by default (`GET_READY_EMAILS=on` to turn it back on).
    - **Entry reached**: price touched the 70% entry. Shows the final entry, stop and targets.
 
    Both emails say: *"Check for a demand/supply zone near the entry before you trade."*
@@ -68,6 +68,7 @@ two are required:
 | `ENTRY_RETRACE_PCT` | `70` | Entry pullback % |
 | `STOP_BUFFER_PCT` | `2` | Stop distance beyond the start, % of the move |
 | `SPREAD_PCT` | `0.025` | Spread as % of price. **Check yours in MT5**: spread ÷ price × 100 |
+| `GET_READY_EMAILS` | `off` | `off`: only "[2/2] Entry reached" is emailed. Setups still show on the dashboard. `on`: also email "[1/2] Get ready" when a setup starts |
 | `HTF_FILTER` | `on` | `on`: a 15m setup that does not agree with the 1h trend is **held**: it shows on the dashboard as "Waiting for 1h trend", with no email and no entry. Once the 1h trend agrees it becomes a normal setup and the "Get ready" email goes out. If price reaches the entry first, it is dropped. `off`: every setup is tagged with the 1h trend and nothing is held |
 | `HTF_MODE` | `hold` | How the 1h trend is used when `HTF_FILTER` is on. `hold`: the 15m setup comes first and is held until the 1h agrees (above). `strict`: 1h first. Only 15m setups in the 1h direction start; the 15m still needs higher highs and lows (or lower). `early`: 1h first, and the first 15m break in the 1h direction starts a setup, with no 15m trend needed. In `strict` and `early`, a setup is cancelled if the 1h trend changes before the entry |
 | `HTF_SWING` | same as `PIVOT_LENGTH` | Swing size for the 1h trend, in 1h candles each side. Smaller reacts faster |

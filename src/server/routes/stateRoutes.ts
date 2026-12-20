@@ -221,7 +221,7 @@ stateRoutes.get('/overview', (_req: Request, res: Response) => {
       feed: getFeedStatus(),
       settings: {
         symbols: config.symbols, timeframe: config.timeframe, swingSize: config.pivotLength, entryRetracePct: config.entryRetracePct,
-        stopBufferPct: config.stopBufferPct, spreadPct: config.spreadPct, htfFilter: config.htfFilter, htfMode: config.htfMode, riskPerTrade: config.riskPerTrade,
+        stopBufferPct: config.stopBufferPct, spreadPct: config.spreadPct, htfFilter: config.htfFilter, htfMode: config.htfMode, getReadyEmails: config.getReadyEmails, riskPerTrade: config.riskPerTrade,
       },
       symbols,
       paper: {

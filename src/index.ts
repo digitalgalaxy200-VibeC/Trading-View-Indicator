@@ -78,6 +78,7 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         console.log(`[${symbol}] SETUP READY ${s.direction}: move ${fmt(s.startPrice)} → ${fmt(s.extremePrice)}, entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, T1 ${fmt(s.target1)}, T2 ${fmt(s.target2)}`);
         logBreakToDb(symbol, a);
         record(s.breakTime + timeframeMs, symbol, 'ready', s.direction, s.entry, `${side(s.direction)} setup: planned entry ${fmt(s.entry)}, stop ${fmt(s.stop)}, targets ${fmt(s.target1)} / ${fmt(s.target2)}`);
+        if (!config.getReadyEmails) break; // only "[2/2] Entry reached" is emailed (GET_READY_EMAILS=off)
         const alert = buildSetupAlert(s, config.entryRetracePct, config.timeframe, sizeFor(symbol, s.entry, s.stop));
         // Email 1 "Get ready". The AI note has a 4s limit and never blocks the email.
         generateSetupCommentary(s.direction, manager.getState().candles.slice(-50))
@@ -102,7 +103,7 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         // Email 2 "Entry reached": sent straight away, no AI note (speed matters here)
         // If the "Get ready" email was never sent (setup found while the app was starting up), say so.
         const readySent = activityRepository.exists(symbol, 'ready', a.setup.breakTime + timeframeMs);
-        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe, !readySent, sizeFor(symbol, a.trade.entry, a.trade.stop)));
+        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe, config.getReadyEmails && !readySent, sizeFor(symbol, a.trade.entry, a.trade.stop)));
         notificationEngine.sendStructureAlertsNow();
         paperTradeRepository.insert(a.trade);
         record(a.time, symbol, 'entry', a.trade.direction, a.price, `${side(a.trade.direction)} entry reached at ${fmt(a.price)}: stop ${fmt(a.trade.stop)}, targets ${fmt(a.trade.target1)} / ${fmt(a.trade.target2)}`);
