@@ -91,8 +91,9 @@ One page, refreshed every 10 seconds (data from `/api/overview`):
 - **One card per symbol**: trend, live price, and either the setup (entry, stop, 1:1 and 2:1, with a bar showing the pullback against the 70% entry), an open paper trade, or the swing levels it is waiting to break. Cards closest to entry come first.
 - **Paper results**: each target (1:1, 2:1, 2.5:1) is its own pretend account. The growth chart comes first. Pick **Compare** to see all three side by side with the best one marked, or pick one target to see every number for it. Set the starting balance ($20 / $50 / $200 or any amount) and the $ risk per trade, and filter by symbol, 1h trend and period. Each target shows balance and % growth, win rate, average per trade, total won or lost, most wins and losses in a row, biggest drop, and the capital needed for that risk. **Best pairs** ranks the symbols by profit. Long lists (paper trades, activity, emails, pairs) show 20 rows a page. A candle that hits both stop and target counts as a **loss**.
 - **Activity**: every "Get ready", entry reached, cancellation and paper result, saved in the database.
-- **Emails**: the last 20, with failed sends marked.
+- **Emails**: newest first, 20 a page, with failed sends marked.
 - Optional browser notifications for new "Get ready" and "Entry reached" alerts.
+- **Install as a phone app**: on Android (Chrome) tap **Install app** at the top, or use the browser menu, then **Install app**. On iPhone (Safari) tap **Share**, then **Add to Home Screen**. It opens full screen with its own icon. Live data always comes fresh from the server; with no connection the last saved page opens.
 
 ## Backtest
 

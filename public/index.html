@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a0e1a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Trend Alerts">
 <title>Trend Alerts — Dashboard</title>
 <style>
   :root {
@@ -64,6 +71,12 @@
   }
   .btn:hover { border-color: var(--accent); text-decoration: none; }
   .btn.on { border-color: var(--accent); color: #a9c8ff; }
+  .install-btn { border-color: var(--bull); color: var(--bull); }
+  .ios-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 14px 0; padding: 10px 12px; border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--border); color: var(--text2); font-size: 13px; }
+  .ios-hint[hidden] { display: none; }
+  .ios-hint svg { width: 15px; height: 15px; vertical-align: -2px; }
+  .ios-hint button { background: none; border: 0; color: var(--muted); font-size: 15px; cursor: pointer; padding: 2px 4px; }
   .btn svg { width: 15px; height: 15px; }
 
   /* ── Problem banner ── */
@@ -387,6 +400,10 @@
       <div class="head-right">
         <span class="pill" id="feed-pill"><span class="dot"></span><span id="feed-text">Connecting…</span></span>
         <span class="pill settings-pill" id="settings-pill">—</span>
+        <button class="btn install-btn" id="install-btn" type="button" title="Install this dashboard as an app" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span class="lbl">Install app</span>
+        </button>
         <button class="btn" id="notify-btn" type="button" title="Browser alerts">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
           <span class="lbl" id="notify-lbl">Browser alerts: off</span>
@@ -398,6 +415,10 @@
       </div>
     </div>
   </header>
+  <div class="ios-hint" id="ios-hint" hidden>
+    <span>To install: tap <b>Share</b> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v8h14v-8"/></svg> then <b>Add to Home Screen</b>.</span>
+    <button type="button" id="ios-hint-x" aria-label="Close">✕</button>
+  </div>
 
   <div class="banner" id="banner" role="alert">
     <div><b id="banner-title"></b><p id="banner-text"></p></div>
@@ -1042,6 +1063,23 @@ document.querySelectorAll("button.tile[data-go]").forEach(t => t.addEventListene
   if (go === "results") setTarget("p2");
   requestAnimationFrame(() => $(go === "results" ? "results-sec" : "emails-sec").scrollIntoView({ behavior: "smooth", block: "start" }));
 }));
+
+// ── Install as an app ──
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install-btn").hidden = false; });
+$("install-btn").addEventListener("click", async () => {
+  if (!installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice.catch(() => {});
+  installEvt = null; $("install-btn").hidden = true;
+});
+window.addEventListener("appinstalled", () => { $("install-btn").hidden = true; });
+// iPhone/iPad Safari has no install prompt, so show how to do it once (until closed)
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let hintClosed = false; try { hintClosed = localStorage.getItem("iosHintClosed") === "1"; } catch (e) {}
+if (isIOS && !standalone && !hintClosed) $("ios-hint").hidden = false;
+$("ios-hint-x").addEventListener("click", () => { $("ios-hint").hidden = true; try { localStorage.setItem("iosHintClosed", "1"); } catch (e) {} });
 
 // ── Phone tabs ──
 function setTab(t) {
