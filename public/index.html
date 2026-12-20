@@ -87,7 +87,7 @@
   button.tile:hover { border-color: var(--accent); }
   button.tile .go { position: absolute; top: 12px; right: 14px; color: var(--muted); font-size: 15px; }
   button.tile.on { border-color: var(--accent); background: var(--panel2); }
-  #setups-sec { scroll-margin-top: 80px; }
+  #setups-sec, #results-sec, #emails-sec { scroll-margin-top: 80px; }
   .short { display: none; }
 
   /* ── Sections ── */
@@ -136,8 +136,12 @@
   .bar .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--warn); border-radius: 1px; }
   .bar-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; }
 
-  .levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .lv { background: rgba(255,255,255,.03); border-radius: 8px; padding: 6px 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  /* Entry and stop share the first row; the three targets share the second */
+  .levels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .lv.entry, .lv.stop { grid-column: span 3; }
+  .lv.tgt { grid-column: span 2; flex-direction: column; align-items: flex-start; gap: 0; }
+  .lv { background: rgba(255,255,255,.03); border-radius: 8px; padding: 6px 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+  .lv .v { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .lv .k { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
   .lv .v { font-weight: 600; font-size: 13px; white-space: nowrap; }
   .lv.entry .v { color: var(--warn); }
@@ -191,14 +195,6 @@
   .feed .t2 { color: var(--muted); font-size: 11.5px; }
   .empty { color: var(--muted); padding: 22px 16px; text-align: center; font-size: 13px; }
 
-  .stats { display: grid; grid-template-columns: 1fr 1fr; }
-  .stats > div { padding: 14px 16px; }
-  .stats > div + div { border-left: 1px solid var(--border); }
-  .stats h3 { font-size: 12.5px; color: var(--text2); font-weight: 600; margin-bottom: 8px; }
-  .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 3px 0; }
-  .kv span:first-child { color: var(--muted); }
-  .kv .pos { color: var(--bull); } .kv .neg { color: var(--bear); }
-  .note { color: var(--muted); font-size: 11.5px; padding: 10px 16px; border-top: 1px solid var(--border); }
 
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   th { text-align: left; color: var(--muted); font-weight: 500; font-size: 11.5px; padding: 9px 14px; border-bottom: 1px solid var(--border); }
@@ -216,6 +212,85 @@
 
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 10px; }
   footer p + p { margin-top: 4px; }
+
+  /* ── Paper results (analytics) ── */
+  :root { --p1: #338ced; --p2: #e76624; --p3: #00a888; }
+  .ctrls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 14px 16px; margin-bottom: 14px; }
+  .ctrls label, .ctrls .fld { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+  .ctrls input, .ctrls select {
+    height: 34px; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+    font: inherit; font-size: 13px; padding: 0 10px; min-width: 0;
+  }
+  .ctrls input:focus, .ctrls select:focus { outline: none; border-color: var(--accent); }
+  .ctrls select { min-width: 150px; }
+  .cap-row { display: flex; gap: 6px; align-items: center; }
+  .money { position: relative; display: block; }
+  .money i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--muted); font-size: 13px; }
+  .money input { padding-left: 21px; width: 92px; }
+  .preset { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text2); font: inherit; font-size: 12.5px; cursor: pointer; }
+  .preset.on { border-color: var(--accent); color: #a9c8ff; background: rgba(59,130,246,.12); }
+
+  .seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); margin-bottom: 14px; }
+  .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 16px; border: 0; border-radius: 7px; background: transparent; color: var(--text2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .seg button i, .sw { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: none; }
+  .seg button.on { background: var(--panel2); color: var(--text); box-shadow: 0 0 0 1px var(--border) inset; }
+  .pos { color: var(--bull); } .neg { color: var(--bear); }
+  .best-tag { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 700; color: var(--bull); background: var(--bull-bg); padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+
+  .panel-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 10px; }
+  .panel-head.pad { padding: 14px 16px 0; margin-bottom: 6px; }
+  .panel-head h3 { font-size: 14px; font-weight: 650; }
+  .panel-head .hint { color: var(--muted); font-size: 12px; }
+
+  /* Plain tables; on phones each row becomes a small labelled block */
+  .rtable { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rtable th { text-align: right; color: var(--muted); font-weight: 500; font-size: 11.5px; padding: 9px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .rtable td { text-align: right; padding: 10px 14px; border-top: 1px solid var(--border); white-space: nowrap; }
+  .rtable th:first-child, .rtable td:first-child { text-align: left; }
+  .rtable tr:first-child td { border-top: 0; }
+  .rtable tbody tr.click { cursor: pointer; }
+  .rtable tbody tr.click:hover { background: rgba(255,255,255,.025); }
+  .rtable td.lead { font-weight: 650; }
+  .rtable td .sub { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
+  .rtable.kv td:first-child { width: 210px; color: var(--text2); }
+  .rtable.kv td:nth-child(2) { font-weight: 650; width: 150px; }
+  .rtable.kv td:nth-child(3) { color: var(--muted); font-size: 12px; text-align: left; white-space: normal; }
+  .rk { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-size: 11.5px; font-weight: 700; background: rgba(148,163,184,.12); color: var(--text2); margin-right: 8px; }
+  tr.top .rk { background: var(--bull-bg); color: var(--bull); }
+  .warn-line { margin: 4px 16px 14px; padding: 8px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 12.5px; }
+
+  .pager { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+  .pager:empty { display: none; }
+  .pager button { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+  .pager button:disabled { opacity: .35; cursor: default; }
+
+  .chart-panel { padding: 14px 16px 10px; margin-bottom: 14px; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; flex-basis: 100%; color: var(--text2); font-size: 12px; }
+  .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .chart-legend i { width: 14px; height: 3px; border-radius: 2px; }
+  .chart-wrap { position: relative; }
+  #chart { display: block; width: 100%; height: 260px; overflow: visible; }
+  #chart text { fill: var(--muted); font-size: 11px; }
+  #chart .grid { stroke: rgba(148,163,184,.12); }
+  #chart .zero { stroke: rgba(148,163,184,.45); }
+  #chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  #chart .end { font-size: 11px; font-weight: 600; fill: var(--text2); }
+  #chart .xh { stroke: rgba(226,232,240,.35); }
+  #chart .dot { stroke: var(--panel); stroke-width: 2; }
+  .tip {
+    position: absolute; pointer-events: none; background: #0b1222; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 12px; min-width: 160px; box-shadow: 0 6px 20px rgba(0,0,0,.4); z-index: 5;
+  }
+  .tip b { display: block; margin-bottom: 4px; }
+  .tip div { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  .tip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+
+  .advice { margin-top: 14px; padding: 14px 16px; font-size: 13px; color: var(--text2); }
+  .advice h3 { font-size: 14px; color: var(--text); margin-bottom: 8px; }
+  .advice ul { list-style: none; display: grid; gap: 6px; }
+  .advice li b { color: var(--text); }
+  .advice .small { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+  .advice .warn-box { margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 12.5px; }
 
   /* ── Bottom tab bar (phones only) ── */
   .tabbar { display: none; }
@@ -247,6 +322,32 @@
     .row .price { grid-area: price; }
 
     .scroll table { display: none; }
+    .ctrls { display: grid; grid-template-columns: 1fr 1fr; padding: 12px; }
+    .ctrls .fld.cap { grid-column: 1 / -1; }
+    .ctrls select { min-width: 0; width: 100%; }
+    .cap-row .money { flex: 1; }
+    .money input { width: 100%; }
+    .seg { display: grid; width: 100%; }
+    .seg button { padding: 8px 4px; font-size: 12.5px; }
+    #chart { height: 210px; }
+    .chart-panel { padding: 12px 12px 8px; }
+    .rtable thead { display: none; }
+    .rtable tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; padding: 10px 14px; border-top: 1px solid var(--border); }
+    .rtable tbody tr:first-child { border-top: 0; }
+    .rtable td { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border: 0; font-size: 12.5px; }
+    .rtable td::before { content: attr(data-label); color: var(--muted); font-weight: 400; }
+    .rtable td.lead { grid-column: 1 / -1; justify-content: flex-start; align-items: center; gap: 0; font-size: 14px; padding-bottom: 4px; }
+    .rtable td.lead .best-tag { margin-left: auto; }
+    .rtable td.lead::before { content: none; }
+    .rtable td .sub { display: inline; margin-left: 6px; }
+    .rtable.kv tr { grid-template-columns: 1fr auto; }
+    .rtable.kv td { padding: 0; }
+    .rtable.kv td::before { content: none; }
+    .rtable.kv td:first-child, .rtable.kv td:nth-child(2) { width: auto; }
+    .rtable.kv td:nth-child(3) { grid-column: 1 / -1; font-size: 11.5px; white-space: normal; display: block; }
+    .rtable.kv td:nth-child(3):empty { display: none; }
+    .rtable td.empty { grid-column: 1 / -1; justify-content: center; }
+    .rtable td.empty::before { content: none; }
     .tlist { display: block; }
     .feed { max-height: none; }
 
@@ -305,8 +406,8 @@
   <div class="tiles" data-tab="markets">
     <button class="tile" type="button" data-show="setups" title="Show the setups waiting for entry"><span class="go">›</span><div class="label"><span class="long">Setups waiting for entry</span><span class="short">Setups waiting</span></div><div class="value" id="t-waiting">—</div><div class="sub" id="t-waiting-sub">&nbsp;</div></button>
     <button class="tile" type="button" data-show="trades" title="Show the open paper trades"><span class="go">›</span><div class="label"><span class="long">Paper trades open</span><span class="short">Trades open</span></div><div class="value" id="t-open">—</div><div class="sub" id="t-open-sub">&nbsp;</div></button>
-    <div class="tile"><div class="label"><span class="long">Paper result at 2:1</span><span class="short">Result at 2:1</span></div><div class="value" id="t-r2">—</div><div class="sub" id="t-r2-sub">&nbsp;</div></div>
-    <div class="tile"><div class="label">Emails sent today</div><div class="value" id="t-emails">—</div><div class="sub" id="t-emails-sub">&nbsp;</div></div>
+    <button class="tile" type="button" data-go="results" title="Open the paper results at 2:1"><span class="go">›</span><div class="label"><span class="long">Paper result at 2:1</span><span class="short">Result at 2:1</span></div><div class="value" id="t-r2">—</div><div class="sub" id="t-r2-sub">&nbsp;</div></button>
+    <button class="tile" type="button" data-go="emails" title="Open the list of emails sent"><span class="go">›</span><div class="label">Emails sent today</div><div class="value" id="t-emails">—</div><div class="sub" id="t-emails-sub">&nbsp;</div></button>
   </div>
 
   <div class="layout">
@@ -336,33 +437,9 @@
         <div class="panel"><ul class="rows" id="rows"></ul></div>
       </section>
 
-      <section data-tab="results">
-        <div class="section-head">
-          <h2>Paper trades</h2>
-          <span class="hint">What would have happened, settled on live prices with spread</span>
-        </div>
-        <div class="panel scroll">
-          <table>
-            <thead><tr><th>Entry time</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Stop</th><th>1:1</th><th>2:1</th><th>1:1 result</th><th>2:1 result</th></tr></thead>
-            <tbody id="trades"></tbody>
-          </table>
-          <ul class="tlist" id="tlist"></ul>
-        </div>
-      </section>
     </div>
 
     <aside>
-      <section data-tab="results">
-        <div class="section-head"><h2>Paper results</h2></div>
-        <div class="panel">
-          <div class="stats">
-            <div id="stats1"></div>
-            <div id="stats2"></div>
-          </div>
-          <div class="note">A candle that touches both the stop and a target counts as a loss.</div>
-        </div>
-      </section>
-
       <section data-tab="activity">
         <div class="section-head">
           <h2>Activity</h2>
@@ -374,15 +451,93 @@
             <button class="chip" data-f="cancelled" type="button">Cancelled</button>
           </div>
         </div>
-        <div class="panel"><ul class="feed" id="feed"></ul></div>
+        <div class="panel"><ul class="feed" id="feed"></ul><div class="pager" id="feed-pager"></div></div>
       </section>
 
       <section data-tab="activity">
-        <div class="section-head"><h2>Emails</h2><span class="hint">Last 20</span></div>
-        <div class="panel"><ul class="feed" id="emails"></ul></div>
+        <div class="section-head" id="emails-sec"><h2>Emails</h2><span class="hint">Newest first</span></div>
+        <div class="panel"><ul class="feed" id="emails"></ul><div class="pager" id="emails-pager"></div></div>
       </section>
     </aside>
   </div>
+
+  <!-- ── Paper results: each target is its own pretend account ── -->
+  <section data-tab="results" id="results-sec">
+    <div class="section-head">
+      <h2>Paper results</h2>
+      <span class="hint">Every alert that reached its entry, settled on live prices. Each target is its own pretend account.</span>
+    </div>
+
+    <div class="seg" id="f-target" role="tablist" aria-label="Target">
+      <button type="button" data-t="all" class="on">Compare</button>
+      <button type="button" data-t="p1"><i style="background:var(--p1)"></i>1:1</button>
+      <button type="button" data-t="p2"><i style="background:var(--p2)"></i>2:1</button>
+      <button type="button" data-t="p3"><i style="background:var(--p3)"></i>2.5:1</button>
+    </div>
+
+    <div class="panel chart-panel">
+      <div class="panel-head">
+        <h3>Account growth</h3>
+        <span class="hint" id="chart-hint">% up or down from the starting balance, after each trade</span>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+      <div class="chart-wrap">
+        <svg id="chart" role="img" aria-label="Account growth in percent"></svg>
+        <div class="tip" id="chart-tip" hidden></div>
+      </div>
+    </div>
+
+    <div class="ctrls panel">
+      <div class="fld cap">Starting balance
+        <div class="cap-row">
+          <span class="money"><i>$</i><input id="f-capital" type="number" min="1" step="1" inputmode="decimal" aria-label="Starting balance"></span>
+          <button class="preset" type="button" data-cap="20">$20</button>
+          <button class="preset" type="button" data-cap="50">$50</button>
+          <button class="preset" type="button" data-cap="200">$200</button>
+        </div>
+      </div>
+      <label>Risk per trade<span class="money"><i>$</i><input id="f-risk" type="number" min="0.1" step="0.5" inputmode="decimal"></span></label>
+      <label>Symbol<select id="f-symbol"><option value="all">All symbols</option></select></label>
+      <label>1h trend<select id="f-htf">
+        <option value="all">All trades</option>
+        <option value="agree">Agrees with 1h</option>
+        <option value="against">Against / no 1h trend</option>
+      </select></label>
+      <label>Period<select id="f-period">
+        <option value="0">All time</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+      </select></label>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head pad"><h3 id="sum-title">Results by target</h3><span class="hint" id="sum-hint"></span></div>
+      <div id="plans"></div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-head pad"><h3>Best pairs</h3><span class="hint" id="pairs-hint">Most profit first</span></div>
+      <div id="pairs"></div>
+      <div class="pager" id="pairs-pager"></div>
+    </div>
+
+    <div class="panel advice" id="advice"></div>
+  </section>
+
+  <section data-tab="results">
+    <div class="section-head">
+      <h2>Paper trades</h2>
+      <span class="hint">Newest first · a candle that touches both the stop and a target counts as a loss</span>
+    </div>
+    <div class="panel scroll">
+      <table>
+        <thead><tr><th>Entry time</th><th>Symbol</th><th>Side</th><th>1h trend</th><th>Entry</th><th>Stop</th><th>1:1</th><th>2:1</th><th>2.5:1</th></tr></thead>
+        <tbody id="trades"></tbody>
+      </table>
+      <ul class="tlist" id="tlist"></ul>
+      <div class="pager" id="trades-pager"></div>
+    </div>
+  </section>
 
   <footer>
     <p id="footer-settings"></p>
@@ -461,12 +616,13 @@ function card(s, settings) {
     cls += ' intrade';
     const st = k => trade[k] === 'open' ? 'open' : trade[k] === 'win' ? 'hit' : 'stopped';
     body = `
-      <div class="status"><span class="tag">In a trade</span><span class="why">${side(trade.direction)} since ${esc(clock(trade.entryTime))} · waiting for stop or target</span></div>
+      <div class="status"><span class="tag">In a trade</span><span class="why">${side(trade.direction)} since ${esc(clock(trade.entryTime))} · waiting for stop or target · 1h trend ${htfText({ htf_trend: trade.htfTrend, direction: trade.direction })}</span></div>
       <div class="levels">
         <div class="lv entry"><div class="k">Entry</div><div class="v">${px(trade.entry)}</div></div>
         <div class="lv stop"><div class="k">Stop</div><div class="v">${px(trade.stop)}</div></div>
         <div class="lv tgt"><div class="k">1:1 · ${st('result1')}</div><div class="v">${px(trade.target1)}</div></div>
         <div class="lv tgt"><div class="k">2:1 · ${st('result2')}</div><div class="v">${px(trade.target2)}</div></div>
+        <div class="lv tgt"><div class="k">2.5:1 · ${st('result3')}</div><div class="v">${px(trade.target3)}</div></div>
       </div>`;
   } else {
     const pb = s.pullbackPct === null ? null : Math.max(0, s.pullbackPct);
@@ -475,7 +631,7 @@ function card(s, settings) {
     const fill = pb === null ? 0 : Math.min(100, pb);
     body = `
       <div class="status"><span class="tag">${near ? 'Almost at entry' : 'Waiting for entry'}</span>
-        <span class="why">${near ? 'Price is close to the entry level' : 'Price needs to come back to the entry level'}</span></div>
+        <span class="why">${near ? 'Price is close to the entry level' : 'Price needs to come back to the entry level'} · 1h trend ${htfText({ htf_trend: su.htfTrend, direction: su.direction })}</span></div>
       <div>
         <div class="bar" title="How far price has pulled back from the ${su.direction === 'bullish' ? 'high' : 'low'}">
           <div class="fill" style="width:${fill}%"></div><div class="mark" style="left:calc(${entryPct}% - 1px)"></div>
@@ -487,6 +643,7 @@ function card(s, settings) {
         <div class="lv stop"><div class="k">Stop</div><div class="v">${px(su.stop)}</div></div>
         <div class="lv tgt"><div class="k">1:1</div><div class="v">${px(su.target1)}</div></div>
         <div class="lv tgt"><div class="k">2:1</div><div class="v">${px(su.target2)}</div></div>
+        <div class="lv tgt"><div class="k">2.5:1</div><div class="v">${px(su.target3)}</div></div>
       </div>
       <div class="foot"><span>Move ${px(su.start)} → ${px(su.extreme)}</span><span class="r">Break ${esc(ago(su.breakTime + TF_MS))}</span></div>`;
   }
@@ -519,18 +676,304 @@ function sortKey(s) {
   return 1 + (100 - Math.min(100, Math.max(0, s.pullbackPct ?? 0))) / 1000;
 }
 
-// ── Paper results ──
-function statBlock(title, st) {
-  if (!st || !st.trades) return `<h3>${title}</h3><div class="kv"><span>No closed trades yet</span></div>`;
-  const cls = st.avgR > 0 ? 'pos' : st.avgR < 0 ? 'neg' : '';
-  return `<h3>${title}</h3>
-    <div class="kv"><span>Trades</span><span>${st.trades}</span></div>
-    <div class="kv"><span>Win rate</span><span>${(st.winRate * 100).toFixed(1)}%</span></div>
-    <div class="kv"><span>Avg per trade</span><span class="${cls}">${r(st.avgR)}</span></div>
-    <div class="kv"><span>Total</span><span class="${st.totalR > 0 ? 'pos' : st.totalR < 0 ? 'neg' : ''}">${r(st.totalR)}</span></div>
-    <div class="kv"><span>Max drawdown</span><span>${r(st.maxDrawdownR, false)}</span></div>
-    <div class="kv"><span>Worst losing run</span><span>${st.longestLosingStreak}</span></div>`;
+// ── Paper results: each target is its own pretend account ──
+// Fixed $ risk per trade (no compounding). Win at k:1 = +k × risk, loss = −risk.
+const PLANS = [
+  { id: 'p1', name: '1:1', rr: 1, color: 'var(--p1)', res: t => t.result1, time: t => t.closed_time1 },
+  { id: 'p2', name: '2:1', rr: 2, color: 'var(--p2)', res: t => t.result2, time: t => t.closed_time2 },
+  { id: 'p3', name: '2.5:1', rr: 2.5, color: 'var(--p3)', res: t => t.result3, time: t => t.closed_time3 },
+];
+const planR = (p, t) => { const v = p.res(t); return v === 'win' ? p.rr : v === 'loss' ? -1 : null; }; // open / not tracked → null
+
+const money = (n, sign = false) => (!isFinite(n) ? '—' : (sign && n > 0 ? '+' : n < 0 ? '−' : '') + '$' + Math.abs(n).toFixed(2));
+const pctTxt = n => (!isFinite(n) ? '—' : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1) + '%');
+const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+function htfText(t) {
+  if (!t.htf_trend) return '<span style="color:var(--muted)">—</span>';
+  if (t.htf_trend === 'ranging') return '<span style="color:var(--muted)">no trend</span>';
+  return t.htf_trend === t.direction ? '<span class="pos">agrees</span>' : '<span class="neg">against</span>';
 }
+
+// Filters, kept in the browser
+const F = { capital: 20, risk: 5, symbol: 'all', htf: 'all', period: '0', target: 'all' };
+try { Object.assign(F, JSON.parse(localStorage.getItem('paperFilters') || '{}')); } catch (e) {}
+if (!['all', 'p1', 'p2', 'p3'].includes(F.target)) F.target = 'all';
+function saveF() { try { localStorage.setItem('paperFilters', JSON.stringify(F)); } catch (e) {} }
+function syncControls() {
+  $('f-capital').value = F.capital; $('f-risk').value = F.risk; $('f-htf').value = F.htf; $('f-period').value = F.period;
+  document.querySelectorAll('.preset').forEach(b => b.classList.toggle('on', +b.dataset.cap === +F.capital));
+  document.querySelectorAll('#f-target button').forEach(b => b.classList.toggle('on', b.dataset.t === F.target));
+}
+syncControls();
+[['f-capital', 'capital', true], ['f-risk', 'risk', true], ['f-symbol', 'symbol'], ['f-htf', 'htf'], ['f-period', 'period']].forEach(([id, key, num]) =>
+  $(id).addEventListener(num ? 'input' : 'change', e => {
+    const v = num ? parseFloat(e.target.value) : e.target.value;
+    if (num && !(v > 0)) return;
+    F[key] = v; saveF();
+    document.querySelectorAll('.preset').forEach(b => b.classList.toggle('on', +b.dataset.cap === +F.capital));
+    renderAnalytics();
+  }));
+document.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => { F.capital = +b.dataset.cap; saveF(); syncControls(); renderAnalytics(); }));
+function setTarget(t) { F.target = t; saveF(); syncControls(); renderAnalytics(); }
+$('f-target').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTarget(b.dataset.t); });
+
+function fillSymbolFilter(d) {
+  const sel = $('f-symbol');
+  const syms = [...new Set([...d.settings.symbols, ...d.paper.trades.map(t => t.symbol)])].sort();
+  const want = syms.join('|');
+  if (sel.dataset.opts !== want) {
+    sel.innerHTML = '<option value="all">All symbols</option>' + syms.map(s => `<option>${esc(s)}</option>`).join('');
+    sel.dataset.opts = want;
+  }
+  sel.value = syms.includes(F.symbol) ? F.symbol : 'all';
+}
+
+function baseTrades(ignoreSymbol = false) {
+  const from = +F.period ? now() - +F.period * 86400000 : 0;
+  return (lastData?.paper.trades || []).filter(t =>
+    (ignoreSymbol || F.symbol === 'all' || t.symbol === F.symbol) &&
+    t.entry_time >= from &&
+    (F.htf === 'all' || (F.htf === 'agree' ? t.htf_trend === t.direction : (t.htf_trend && t.htf_trend !== t.direction))));
+}
+
+/** Simulate one target over the closed trades, in the order they closed. */
+function simulate(plan, trades, capital, risk) {
+  const closed = trades.map(t => ({ t, r: planR(plan, t), time: plan.time(t) || t.entry_time }))
+    .filter(x => x.r !== null).sort((a, b) => a.time - b.time);
+  const open = trades.filter(t => plan.res(t) === 'open').length;
+  let bal = capital, peak = capital, maxDD = 0, maxDDR = 0, peakR = 0, cumR = 0, low = capital;
+  let wins = 0, losses = 0, ws = 0, ls = 0, maxWs = 0, maxLs = 0, ranOut = null;
+  const curve = [0];
+  closed.forEach((x, i) => {
+    cumR += x.r; bal += x.r * risk;
+    if (x.r > 0) { wins++; ws++; ls = 0; } else { losses++; ls++; ws = 0; }
+    maxWs = Math.max(maxWs, ws); maxLs = Math.max(maxLs, ls);
+    peak = Math.max(peak, bal); maxDD = Math.max(maxDD, peak - bal);
+    peakR = Math.max(peakR, cumR); maxDDR = Math.max(maxDDR, peakR - cumR);
+    low = Math.min(low, bal);
+    if (ranOut === null && bal < risk) ranOut = i + 1;
+    curve.push((bal - capital) / capital * 100);
+  });
+  const n = closed.length;
+  // Rule of thumb: enough money to live through twice the worst drop seen (at least 4 losses in a row).
+  const ddR = Math.max(maxDDR, 2);
+  return {
+    n, open, wins, losses, winRate: n ? wins / n : 0,
+    totalR: cumR, avgR: n ? cumR / n : 0, net: cumR * risk, bal, growth: (bal - capital) / capital * 100,
+    maxWs, maxLs, maxDD, maxDDPct: maxDD / capital * 100, low, ranOut, curve,
+    needed: Math.ceil(2 * ddR * risk), fitsRisk: Math.floor(capital / (2 * ddR) * 100) / 100,
+  };
+}
+
+// ── Pages of 20 rows for long lists ──
+const PAGE = 20;
+const pages = {};
+function pageSlice(key, items) {
+  const n = Math.max(1, Math.ceil(items.length / PAGE));
+  pages[key] = Math.min(pages[key] || 0, n - 1);
+  return items.slice(pages[key] * PAGE, pages[key] * PAGE + PAGE);
+}
+function pagerHtml(key, total) {
+  if (total <= PAGE) return '';
+  const n = Math.ceil(total / PAGE), p = pages[key] || 0;
+  return `<button type="button" data-pg="${key}" data-d="-1" ${p === 0 ? 'disabled' : ''}>‹ Prev</button>
+    <span>${p * PAGE + 1}–${Math.min(total, p * PAGE + PAGE)} of ${total}</span>
+    <button type="button" data-pg="${key}" data-d="1" ${p >= n - 1 ? 'disabled' : ''}>Next ›</button>`;
+}
+const pageRender = {}; // key → function that redraws that list
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-pg]'); if (!b) return;
+  pages[b.dataset.pg] = (pages[b.dataset.pg] || 0) + +b.dataset.d;
+  pageRender[b.dataset.pg]?.();
+});
+
+function balanceCell(s, capital) {
+  return s.ranOut
+    ? `<span class="neg">Wiped out</span><span class="sub">after trade ${s.ranOut}</span>`
+    : `${money(s.bal)}<span class="sub ${cls(s.growth)}">${pctTxt(s.growth)}</span>`;
+}
+
+function renderAnalytics() {
+  if (!lastData) return;
+  const trades = baseTrades();
+  const { capital, risk } = F;
+  const sims = PLANS.map(p => ({ p, s: simulate(p, trades, capital, risk) }));
+  const ranked = sims.filter(x => x.s.n).sort((a, b) => b.s.totalR - a.s.totalR);
+  const bestId = ranked[0]?.s.totalR > 0 ? ranked[0].p.id : null;
+  const sel = sims.find(x => x.p.id === F.target);
+  const best = id => id === bestId ? '<span class="best-tag">Best</span>' : '';
+
+  if (!sel) {
+    $('sum-title').textContent = 'Results by target';
+    $('sum-hint').textContent = `${money(capital)} start · ${money(risk)} risk per trade · tap a row for details`;
+    $('plans').innerHTML = `<table class="rtable"><thead><tr>
+        <th>Target</th><th>Balance</th><th>Trades</th><th>Win rate</th><th>Per trade</th><th>Total</th>
+        <th>Wins in a row</th><th>Losses in a row</th><th>Biggest drop</th><th>Capital needed</th></tr></thead><tbody>
+      ${sims.map(({ p, s }) => s.n ? `<tr class="click" data-t="${p.id}">
+        <td class="lead"><span class="sw" style="background:${p.color};margin-right:8px"></span>${p.name}${best(p.id)}</td>
+        <td data-label="Balance">${balanceCell(s, capital)}</td>
+        <td data-label="Trades">${s.n}${s.open ? `<span class="sub">+${s.open} open</span>` : ''}</td>
+        <td data-label="Win rate">${(s.winRate * 100).toFixed(1)}%</td>
+        <td data-label="Per trade" class="${cls(s.avgR)}">${money(s.avgR * risk, true)}</td>
+        <td data-label="Total" class="${cls(s.net)}">${money(s.net, true)}</td>
+        <td data-label="Wins in a row">${s.maxWs}</td>
+        <td data-label="Losses in a row">${s.maxLs}</td>
+        <td data-label="Biggest drop">${money(s.maxDD)}</td>
+        <td data-label="Capital needed">${money(s.needed)}</td></tr>`
+      : `<tr><td class="lead"><span class="sw" style="background:${p.color};margin-right:8px"></span>${p.name}</td>
+        <td class="empty" colspan="9" style="text-align:left;color:var(--muted)">No closed trades yet${s.open ? ` · ${s.open} open` : ''}</td></tr>`).join('')}
+      </tbody></table>`;
+  } else {
+    const { p, s } = sel;
+    $('sum-title').innerHTML = `<span class="sw" style="background:${p.color};margin-right:6px"></span>${p.name} target${best(p.id)}`;
+    $('sum-hint').textContent = `${money(capital)} start · ${money(risk)} risk per trade`;
+    const be = 100 / (1 + p.rr);
+    const rows = s.n ? [
+      ['Balance now', s.ranOut ? '<span class="neg">Wiped out</span>' : money(s.bal), s.ranOut ? `After trade ${s.ranOut} the balance was below one trade's risk. If refilled it would be ${money(s.bal)}.` : `<span class="${cls(s.growth)}">${pctTxt(s.growth)}</span> from ${money(capital)}`],
+      ['Trades', s.n, `${s.wins} won · ${s.losses} lost${s.open ? ` · ${s.open} still open` : ''}`],
+      ['Win rate', `${(s.winRate * 100).toFixed(1)}%`, `Needs ${be.toFixed(0)}% to break even at ${p.name}: ${s.winRate * 100 >= be ? '<span class="pos">above it</span>' : '<span class="neg">below it</span>'}`],
+      ['Average per trade', `<span class="${cls(s.avgR)}">${money(s.avgR * risk, true)}</span>`, r(s.avgR)],
+      ['Total won / lost', `<span class="${cls(s.net)}">${money(s.net, true)}</span>`, r(s.totalR)],
+      ['Most wins in a row', `<span class="pos">${s.maxWs}</span>`, ''],
+      ['Most losses in a row', `<span class="neg">${s.maxLs}</span>`, `That run would cost ${money(s.maxLs * risk)}`],
+      ['Biggest drop', money(s.maxDD), `${s.maxDDPct.toFixed(0)}% of the starting balance`],
+      ['Lowest balance', `<span class="${s.low < capital ? 'neg' : ''}">${money(s.low)}</span>`, ''],
+      ['A win pays', money(p.rr * risk), `A loss costs ${money(risk)}`],
+      ['Capital needed', money(s.needed), `To risk ${money(risk)} a trade and live through twice the biggest drop`],
+      ['Risk that fits', money(s.fitsRisk), `Per trade, with ${money(capital)}`],
+    ] : [];
+    $('plans').innerHTML = s.n
+      ? `<table class="rtable kv"><tbody>${rows.map(([k, v, n]) => `<tr><td>${k}</td><td>${v}</td><td>${n}</td></tr>`).join('')}</tbody></table>`
+      : `<p class="empty">No closed trades yet${s.open ? ` · ${s.open} open` : ''}.</p>`;
+  }
+  $('plans').querySelectorAll('tr.click').forEach(tr => tr.addEventListener('click', () => setTarget(tr.dataset.t)));
+
+  $('chart-hint').textContent = sel ? `${sel.p.name}: % up or down from ${money(capital)}, after each trade` : `% up or down from ${money(capital)}, after each trade`;
+  drawChart(sel ? [sel] : sims);
+  renderPairs(sel);
+  renderAdvice(sims, ranked, sel);
+}
+
+// ── Best pairs: which symbols are making money ──
+let pairRows = [], pairSel = null;
+function renderPairs(sel) {
+  const base = baseTrades(true);
+  const syms = [...new Set(base.map(t => t.symbol))];
+  pairSel = sel;
+  pairRows = syms.map(sym => {
+    const ts = base.filter(t => t.symbol === sym);
+    const opts = (sel ? [sel.p] : PLANS).map(p => ({ p, s: simulate(p, ts, F.capital, F.risk) })).filter(x => x.s.n);
+    if (!opts.length) return null;
+    return { sym, ...opts.sort((a, b) => b.s.totalR - a.s.totalR)[0] };
+  }).filter(Boolean).sort((a, b) => b.s.net - a.s.net);
+  $('pairs-hint').textContent = sel ? `At ${sel.p.name} · most profit first` : 'Each pair at its best target · most profit first';
+  drawPairs();
+}
+function drawPairs() {
+  const sel = pairSel, shown = pageSlice('pairs', pairRows), start = (pages.pairs || 0) * PAGE;
+  $('pairs').innerHTML = pairRows.length ? `<table class="rtable"><thead><tr>
+      <th>Pair</th>${sel ? '' : '<th>Best target</th>'}<th>Trades</th><th>Win rate</th><th>Per trade</th><th>Total</th></tr></thead><tbody>
+    ${shown.map((x, i) => `<tr class="${start + i < 3 && x.s.net > 0 ? 'top' : ''}">
+      <td class="lead"><span class="rk">${start + i + 1}</span>${esc(x.sym)}</td>
+      ${sel ? '' : `<td data-label="Best target"><span class="sw" style="background:${x.p.color};margin-right:6px"></span>${x.p.name}</td>`}
+      <td data-label="Trades">${x.s.n}</td>
+      <td data-label="Win rate">${(x.s.winRate * 100).toFixed(0)}%</td>
+      <td data-label="Per trade" class="${cls(x.s.avgR)}">${money(x.s.avgR * F.risk, true)}</td>
+      <td data-label="Total" class="${cls(x.s.net)}">${money(x.s.net, true)}</td></tr>`).join('')}
+    </tbody></table>` : '<p class="empty">No closed paper trades yet.</p>';
+  $('pairs-pager').innerHTML = pagerHtml('pairs', pairRows.length);
+}
+pageRender.pairs = drawPairs;
+pageRender.trades = () => lastData && render(lastData);
+pageRender.feed = () => renderFeed();
+pageRender.emails = () => drawEmails();
+
+function renderAdvice(sims, ranked, sel) {
+  const { capital, risk } = F;
+  const list = sel ? [sel] : sims;
+  const closedN = Math.max(0, ...list.map(x => x.s.n));
+  const filt = [F.symbol !== 'all' ? F.symbol : null, F.htf === 'agree' ? 'agreeing with the 1h trend' : F.htf === 'against' ? 'against the 1h trend' : null,
+    +F.period ? `last ${F.period} days` : null].filter(Boolean).join(', ');
+  let html = `<h3>What this says so far${filt ? ` <small style="color:var(--muted);font-weight:500">(${esc(filt)})</small>` : ''}</h3>`;
+  if (closedN < 50) html += `<div class="warn-box">Only ${closedN} closed trade${closedN === 1 ? '' : 's'}. Wait for at least 50 before deciding: a few trades can look great or terrible by luck.</div>`;
+  if (!closedN) { $('advice').innerHTML = html + '<p>No closed paper trades for this selection yet.</p>'; return; }
+  html += '<ul>' + list.filter(x => x.s.n).map(({ p, s }) =>
+    `<li><b>${p.name}:</b> to risk ${money(risk)} a trade, start with at least <b>${money(s.needed)}</b>. With ${money(capital)}, risk about <b>${money(s.fitsRisk)}</b> a trade.
+      ${s.avgR > 0 ? `<span class="pos">Making ${money(s.avgR * risk)} a trade on average.</span>` : s.avgR < 0 ? `<span class="neg">Losing ${money(-s.avgR * risk)} a trade on average.</span>` : 'Breaking even.'}</li>`).join('') + '</ul>';
+  if (!sel) {
+    const top = ranked[0];
+    html += top && top.s.totalR > 0
+      ? `<p style="margin-top:10px"><b>Best target so far:</b> ${top.p.name}, ${money(top.s.net, true)} over ${top.s.n} trades (${(top.s.winRate * 100).toFixed(0)}% wins).</p>`
+      : `<p style="margin-top:10px"><b>No target is profitable</b> for this selection yet.</p>`;
+  }
+  html += `<p class="small">"Capital needed" = enough to live through twice the biggest drop seen so far (at least 4 losses in a row), so one bad run doesn't end the account.
+    Results use paper fills on live prices; real fills, spread and slippage will differ. This is a record of what the alerts would have done, not financial advice.</p>`;
+  $('advice').innerHTML = html;
+}
+
+// ── Growth chart: x = trade number, y = % from the starting balance ──
+let chartSims = [];
+function drawChart(list) {
+  chartSims = list.filter(x => x.s.n);
+  const svg = $('chart'), W = svg.clientWidth || 600, H = svg.clientHeight || 240;
+  const narrow = W < 520;
+  const PL = 44, PR = narrow ? 12 : 92, PT = 10, PB = 24;
+  $('chart-legend').innerHTML = list.map(({ p }) => `<span><i style="background:${p.color}"></i>${p.name}</span>`).join('');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!chartSims.length) {
+    svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">The chart fills in as paper trades close.</text>`;
+    return;
+  }
+  const maxN = Math.max(...chartSims.map(x => x.s.n));
+  const vals = chartSims.flatMap(x => x.s.curve);
+  let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  if (hi - lo < 10) { const m = (hi + lo) / 2; lo = Math.min(lo, m - 5); hi = Math.max(hi, m + 5); }
+  const step = niceStep((hi - lo) / (narrow ? 4 : 5));
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const X = i => PL + (maxN ? i / maxN : 0) * (W - PL - PR);
+  const Y = v => PT + (hi - v) / (hi - lo) * (H - PT - PB);
+  let g = '';
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    g += `<line class="${Math.abs(v) < 1e-9 ? 'zero' : 'grid'}" x1="${PL}" x2="${W - PR}" y1="${Y(v)}" y2="${Y(v)}"/>
+      <text x="${PL - 6}" y="${Y(v) + 4}" text-anchor="end">${v > 0 ? '+' : ''}${+v.toFixed(1)}%</text>`;
+  }
+  const xs = Math.max(1, niceStep(maxN / (narrow ? 4 : 6)));
+  for (let i = 0; i <= maxN; i += xs) g += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${i}</text>`;
+  const lines = chartSims.map(({ p, s }) =>
+    `<path class="ln" stroke="${p.color}" d="${s.curve.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}"/>
+     <circle class="dot" r="4" fill="${p.color}" cx="${X(s.n)}" cy="${Y(s.curve[s.n])}"/>`).join('');
+  let labels = '';
+  if (!narrow) {
+    const ends = chartSims.map(x => ({ x, y: Y(x.s.curve[x.s.n]) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+    labels = ends.map(({ x, y }) => `<text class="end" x="${X(x.s.n) + 8}" y="${y + 4}">${x.p.name} ${pctTxt(x.s.curve[x.s.n])}</text>`).join('');
+  }
+  svg.innerHTML = g + lines + labels + `<line class="xh" id="xh" y1="${PT}" y2="${H - PB}" visibility="hidden"/>
+    <rect x="${PL}" y="${PT}" width="${W - PL - PR}" height="${H - PT - PB}" fill="transparent" id="hit"/>`;
+  const hit = $('hit'), tip = $('chart-tip'), xh = $('xh');
+  const move = e => {
+    const rect = svg.getBoundingClientRect();
+    const px_ = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    const i = Math.max(0, Math.min(maxN, Math.round((px_ - PL) / (W - PL - PR) * maxN)));
+    xh.setAttribute('x1', X(i)); xh.setAttribute('x2', X(i)); xh.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<b>After trade ${i}</b>` + chartSims.map(({ p, s }) => i <= s.n
+      ? `<div><span><i style="background:${p.color}"></i>${p.name}</span><span class="${cls(s.curve[i])}">${pctTxt(s.curve[i])} · ${money(F.capital * (1 + s.curve[i] / 100))}</span></div>` : '').join('');
+    tip.hidden = false;
+    const left = X(i) + 12 + tip.offsetWidth > rect.width ? X(i) - 12 - tip.offsetWidth : X(i) + 12;
+    tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '6px';
+  };
+  hit.addEventListener('mousemove', move);
+  hit.addEventListener('touchstart', move, { passive: true });
+  hit.addEventListener('touchmove', move, { passive: true });
+  hit.addEventListener('mouseleave', () => { tip.hidden = true; xh.setAttribute('visibility', 'hidden'); });
+}
+function niceStep(raw) {
+  if (!(raw > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+let resizeT;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(renderAnalytics, 150); });
 
 // ── Activity ──
 const ICON = { ready: ['ready', '!'], entry: ['entry', '→'], win: ['win', '✓'], loss: ['loss', '✕'], cancelled: ['', '–'] };
@@ -538,9 +981,20 @@ const KIND_LABEL = { ready: 'Get ready', entry: 'Entry reached', win: 'Target hi
 let filter = 'all';
 let lastData = null;
 
+function drawEmails() {
+  const all = lastData?.emails || [];
+  $('emails').innerHTML = all.length ? pageSlice('emails', all).map(e => `<li>
+      <span class="ico ${e.status === 'sent' ? 'win' : 'loss'}">${e.status === 'sent' ? '✓' : '✕'}</span>
+      <div><div class="t1">${esc(e.ai_summary)}</div><div class="t2">${esc(clock(e.sent_at))} · ${e.status === 'sent' ? 'sent' : 'failed to send'}</div></div></li>`).join('')
+    : '<li class="empty">No emails yet.</li>';
+  $('emails-pager').innerHTML = pagerHtml('emails', all.length);
+}
+
 function renderFeed() {
   const items = (lastData?.activity || []).filter(a => filter === 'all' || a.kind === filter || (filter === 'result' && (a.kind === 'win' || a.kind === 'loss')));
-  $('feed').innerHTML = items.length ? items.map(a => {
+  const shown = pageSlice('feed', items);
+  $('feed-pager').innerHTML = pagerHtml('feed', items.length);
+  $('feed').innerHTML = items.length ? shown.map(a => {
     const [c, i] = ICON[a.kind] || ['', '•'];
     return `<li><span class="ico ${c}">${i}</span><div>
       <div class="t1"><b>${esc(a.symbol)}</b> · ${esc(KIND_LABEL[a.kind] || a.kind)}</div>
@@ -551,7 +1005,7 @@ function renderFeed() {
 
 $('filters').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
-  filter = b.dataset.f;
+  filter = b.dataset.f; pages.feed = 0;
   document.querySelectorAll('#filters .chip').forEach(x => x.classList.toggle('on', x === b));
   renderFeed();
 });
@@ -581,11 +1035,20 @@ document.querySelectorAll('button.tile[data-show]').forEach(t => t.addEventListe
   if (cardFilter !== 'all') $('setups-sec').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }));
 
+// Result and email tiles jump to their section (on phones, the matching tab)
+document.querySelectorAll("button.tile[data-go]").forEach(t => t.addEventListener("click", () => {
+  const go = t.dataset.go;
+  setTab(go === "results" ? "results" : "activity");
+  if (go === "results") setTarget("p2");
+  requestAnimationFrame(() => $(go === "results" ? "results-sec" : "emails-sec").scrollIntoView({ behavior: "smooth", block: "start" }));
+}));
+
 // ── Phone tabs ──
 function setTab(t) {
   document.body.dataset.tab = t;
   document.querySelectorAll('#tabbar .tab').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   try { localStorage.setItem('tab', t); } catch (e) {}
+  if (t === 'results') requestAnimationFrame(renderAnalytics);
 }
 $('tabbar').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
@@ -664,28 +1127,28 @@ function render(d) {
   $('rows').innerHTML = w.length ? w.map(row).join('') : '<li class="empty">Every symbol has a setup or trade.</li>';
   $('watch-hint').textContent = `${w.length} of ${d.symbols.length} · a setup starts when a ${TF} candle closes above or below these levels`;
 
-  $('stats1').innerHTML = statBlock('Target 1:1', d.paper.stats1);
-  $('stats2').innerHTML = statBlock('Target 2:1', d.paper.stats2);
+  fillSymbolFilter(d);
+  renderAnalytics();
 
-  const res = v => `<span class="res ${v}">${v === 'win' ? 'Win' : v === 'loss' ? 'Loss' : 'Open'}</span>`;
+  const res = v => v ? `<span class="res ${v}">${v === 'win' ? 'Win' : v === 'loss' ? 'Loss' : 'Open'}</span>` : '<span class="res open" title="Not tracked when this trade was saved">—</span>';
   const none = 'No paper trades yet. One is added each time an entry is reached.';
-  $('trades').innerHTML = d.paper.trades.length ? d.paper.trades.map(t => `<tr>
-      <td>${esc(clock(t.entry_time))}</td><td><b>${esc(t.symbol)}</b></td><td>${side(t.direction)}</td>
-      <td>${px(t.entry)}</td><td>${px(t.stop)}</td><td>${px(t.target1)}</td><td>${px(t.target2)}</td>
-      <td>${res(t.result1)}</td><td>${res(t.result2)}</td></tr>`).join('')
+  const trades = pageSlice('trades', d.paper.trades);
+  $('trades').innerHTML = trades.length ? trades.map(t => `<tr>
+      <td>${esc(clock(t.entry_time))}</td><td><b>${esc(t.symbol)}</b></td><td>${side(t.direction)}</td><td>${htfText(t)}</td>
+      <td>${px(t.entry)}</td><td>${px(t.stop)}</td>
+      <td>${res(t.result1)}</td><td>${res(t.result2)}</td><td>${res(t.result3)}</td></tr>`).join('')
     : `<tr><td colspan="9" class="empty">${none}</td></tr>`;
-  $('tlist').innerHTML = d.paper.trades.length ? d.paper.trades.map(t => `<li>
+  $('tlist').innerHTML = trades.length ? trades.map(t => `<li>
       <div class="l1"><b>${esc(t.symbol)}</b><span class="badge ${t.direction === 'bullish' ? 'bull' : 'bear'}">${side(t.direction)}</span>
-        <span class="rs"><span>1:1 ${res(t.result1)}</span><span>2:1 ${res(t.result2)}</span></span></div>
+        <span class="rs" style="font-size:12px;color:var(--muted)">1h ${htfText(t)}</span></div>
+      <div class="l2" style="color:var(--text2)">1:1 ${res(t.result1)} · 2:1 ${res(t.result2)} · 2.5:1 ${res(t.result3)}</div>
       <div class="l2">${esc(clock(t.entry_time))} · Entry ${px(t.entry)} · Stop ${px(t.stop)}</div></li>`).join('')
     : `<li class="empty">${none}</li>`;
+  $('trades-pager').innerHTML = pagerHtml('trades', d.paper.trades.length);
 
   renderFeed();
+  drawEmails();
 
-  $('emails').innerHTML = d.emails.length ? d.emails.map(e => `<li>
-      <span class="ico ${e.status === 'sent' ? 'win' : 'loss'}">${e.status === 'sent' ? '✓' : '✕'}</span>
-      <div><div class="t1">${esc(e.ai_summary)}</div><div class="t2">${esc(clock(e.sent_at))} · ${e.status === 'sent' ? 'sent' : 'failed to send'}</div></div></li>`).join('')
-    : '<li class="empty">No emails yet.</li>';
 
   $('footer').textContent = `Updated ${new Date().toLocaleTimeString()} · running since ${clock(d.startedAt)} · refreshes every 10 seconds`;
   notifyNew(d.activity);

@@ -186,6 +186,13 @@ const DEFAULT_SYMBOLS: { ticker: string; label: string }[] = [
 export function initializeDatabase(): void {
   db.exec(SCHEMA);
 
+  // Paper trades: the 2.5:1 target and the 1h trend (added later; older rows keep NULL here)
+  const cols = new Set((db.prepare('PRAGMA table_info(paper_trades)').all() as { name: string }[]).map(c => c.name));
+  for (const [name, type] of [
+    ['target3', 'REAL'], ['result3', 'TEXT'],
+    ['closed_time3', 'INTEGER'], ['htf_trend', 'TEXT'],
+  ]) if (!cols.has(name)) db.exec(`ALTER TABLE paper_trades ADD COLUMN ${name} ${type}`);
+
   // Seed symbols
   const insertSymbol = db.prepare(
     'INSERT OR IGNORE INTO symbols (ticker, label) VALUES (?, ?)'

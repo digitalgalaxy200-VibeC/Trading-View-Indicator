@@ -32,7 +32,7 @@ All on 15m.
 | 3 | **Move**: from the starting low (lowest low before the break) to the new high. The high keeps updating until entry. |
 | 4 | **Entry**: 70% pullback of the move (`ENTRY_RETRACE_PCT`). Uses live prices; a buy is reached when the ask touches the entry. |
 | 5 | **Stop**: just below the starting low (`STOP_BUFFER_PCT` of the move, default 2%). |
-| 6 | **Targets**: 1:1 and 2:1 from entry. |
+| 6 | **Targets**: 1:1 and 2:1 from entry. 2.5:1 is also tracked on paper. |
 | 7 | **Cancel** if a 15m candle closes below the starting low before entry, or if a newer valid break replaces the setup. The symbol then keeps watching. |
 
 Zone detection and 5m confirmation are **not** built. Checking the zone is your job.
@@ -66,6 +66,7 @@ two are required:
 | `ENTRY_RETRACE_PCT` | `70` | Entry pullback % |
 | `STOP_BUFFER_PCT` | `2` | Stop distance beyond the start, % of the move |
 | `SPREAD_PCT` | `0.025` | Spread as % of price. **Check yours in MT5**: spread ÷ price × 100 |
+| `HTF_FILTER` | `off` | `off`: every setup is tagged with the 1h trend (agrees / against / no trend) and nothing is skipped. `on`: setups against the 1h trend are not started, so no emails for them |
 | `EMAIL_FROM` | Resend test sender | Must be a domain verified in Resend |
 | `DEEPSEEK_API_KEY` | empty | Optional AI note; leave empty to skip |
 | `DASHBOARD_URL` | `http://localhost:3000` | Link used in emails |
@@ -88,7 +89,7 @@ One page, refreshed every 10 seconds (data from `/api/overview`):
 - **Status**: whether the app is connected to Deriv and when the last price arrived. A red banner explains the fix if prices stop.
 - **Summary**: setups waiting, paper trades open, paper result at 2:1, and emails sent today.
 - **One card per symbol**: trend, live price, and either the setup (entry, stop, 1:1 and 2:1, with a bar showing the pullback against the 70% entry), an open paper trade, or the swing levels it is waiting to break. Cards closest to entry come first.
-- **Paper results** for 1:1 and 2:1: trades, win rate, average R, total, max drawdown and worst losing run. A candle that hits both stop and target counts as a **loss**.
+- **Paper results**: each target (1:1, 2:1, 2.5:1) is its own pretend account. The growth chart comes first. Pick **Compare** to see all three side by side with the best one marked, or pick one target to see every number for it. Set the starting balance ($20 / $50 / $200 or any amount) and the $ risk per trade, and filter by symbol, 1h trend and period. Each target shows balance and % growth, win rate, average per trade, total won or lost, most wins and losses in a row, biggest drop, and the capital needed for that risk. **Best pairs** ranks the symbols by profit. Long lists (paper trades, activity, emails, pairs) show 20 rows a page. A candle that hits both stop and target counts as a **loss**.
 - **Activity**: every "Get ready", entry reached, cancellation and paper result, saved in the database.
 - **Emails**: the last 20, with failed sends marked.
 - Optional browser notifications for new "Get ready" and "Entry reached" alerts.

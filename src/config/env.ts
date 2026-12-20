@@ -73,6 +73,8 @@ export const config = {
   stopBufferPct: optionalNumber('STOP_BUFFER_PCT', 2),
   /** Spread as % of price, for paper results (buy fills on the ask, exits on the bid). Check yours in MT5. */
   spreadPct: optionalNumber('SPREAD_PCT', 0.025),
+  /** 'on' = only start setups that agree with the 1h trend. Default 'off': every setup is tagged with the 1h trend, nothing is skipped. */
+  htfFilter: optionalEnv('HTF_FILTER', 'off').trim().toLowerCase() === 'on',
 
   // ── DeepSeek (optional: one-sentence AI note in the email) ──
   deepseekApiKey: optionalEnv('DEEPSEEK_API_KEY', ''),

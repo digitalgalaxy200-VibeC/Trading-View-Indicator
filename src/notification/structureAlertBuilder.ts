@@ -22,6 +22,8 @@ export interface StructureAlert {
   stop: number;
   target: number;         // 1:1
   target2: number;        // 2:1
+  target3?: number;       // 2.5:1
+  htfTrend?: string;      // 1h trend when the setup started
   reachedPrice?: number;  // 'entry' only: live price that reached the entry
   reachedTime?: number;   // 'entry' only
   noReadyEmail?: boolean; // 'entry' only: setup found at startup, so no "Get ready" email went out
@@ -29,6 +31,12 @@ export interface StructureAlert {
 }
 
 const f = (n: number) => n.toFixed(2);
+
+/** Plain words for the 1h trend compared with the setup direction. */
+export function htfWords(direction: string, htf: string | undefined): string {
+  if (!htf || htf === 'ranging') return 'no clear 1h trend';
+  return htf === direction ? `agrees (1h ${htf === 'bullish' ? 'uptrend' : 'downtrend'})` : `against (1h ${htf === 'bullish' ? 'uptrend' : 'downtrend'})`;
+}
 const utc = (t: number) => new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
 
 function words(dir: 'bullish' | 'bearish') {
@@ -55,7 +63,9 @@ export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m
     `Planned entry (${entryRetracePct}%): ${f(setup.entry)}\n` +
     `Stop: ${f(setup.stop)}\n` +
     `Target 1:1: ${f(setup.target1)}\n` +
-    `Target 2:1: ${f(setup.target2)}\n\n` +
+    `Target 2:1: ${f(setup.target2)}\n` +
+    `Target 2.5:1: ${f(setup.target3)}\n\n` +
+    `1h trend: ${htfWords(setup.direction, setup.htfTrend)}\n\n` +
     `These levels move while price keeps making a new ${w.hl}. You'll get an "Entry reached" email with the final levels.\n` +
     `The setup is cancelled if a ${tf} candle closes ${w.beyond === 'above' ? 'below' : 'above'} ${f(setup.startPrice)} first, or a newer break replaces it.\n\n` +
     `${ZONE_REMINDER}\n\n` +
@@ -76,6 +86,8 @@ export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m
     stop: setup.stop,
     target: setup.target1,
     target2: setup.target2,
+    target3: setup.target3,
+    htfTrend: htfWords(setup.direction, setup.htfTrend),
     rr: 1,
   };
 }
@@ -92,7 +104,9 @@ export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, 
     `Final entry: ${f(trade.entry)}\n` +
     `Stop: ${f(trade.stop)}\n` +
     `Target 1:1: ${f(trade.target1)}\n` +
-    `Target 2:1: ${f(trade.target2)}\n\n` +
+    `Target 2:1: ${f(trade.target2)}\n` +
+    `Target 2.5:1: ${f(trade.target3)}\n\n` +
+    `1h trend: ${htfWords(trade.direction, trade.htfTrend)}\n\n` +
     `Move measured: ${f(setup.startPrice)} → ${f(setup.extremePrice)} (final). Break of ${f(setup.brokenSwing.price)} on the ${tf} candle that opened ${utc(setup.breakTime)}.\n\n` +
     `${ZONE_REMINDER}\n\n` +
     `Alert only. Nothing has been ordered. Check the chart and decide yourself whether to place a ${w.order}.`;
@@ -113,6 +127,8 @@ export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, 
     stop: trade.stop,
     target: trade.target1,
     target2: trade.target2,
+    target3: trade.target3,
+    htfTrend: htfWords(trade.direction, trade.htfTrend),
     reachedPrice: price,
     reachedTime: time,
     rr: 1,

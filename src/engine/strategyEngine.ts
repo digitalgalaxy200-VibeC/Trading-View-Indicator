@@ -14,9 +14,13 @@
  *              high keeps updating, with live prices, until the entry is reached.
  *   4. Entry   70% pullback of that move.
  *   5. Stop    Just below the starting low (buffer = % of the move).
- *   6. Targets 1:1 and 2:1 from entry.
+ *   6. Targets 1:1 and 2:1 from entry (2.5:1 is also tracked on paper).
  *   7. Cancel  A 15m candle closes below the starting low before entry,
  *              or a newer valid break replaces the setup.
+ *
+ *  1h trend: the same HH+HL / LL+LH rule on 1h candles built from the closed
+ *  candles. Every setup is tagged with it; with htfFilter on, setups against
+ *  it are not started.
  *
  *  Swings: a candle whose high (low) beats `swingSize` candles on each side.
  *  It is only known `swingSize` candles later.
@@ -41,7 +45,15 @@ export interface StrategyParams {
    * and which levels get hit. 0 = no spread.
    */
   spread?: number;
+  /** If true, only start setups whose direction matches the 1h trend. Default false (tag only). */
+  htfFilter?: boolean;
 }
+
+/** Paper targets tracked for every trade: 1:1, 2:1, 2.5:1. Each is settled separately. */
+export const TARGET_RR = [1, 2, 2.5] as const;
+export type TargetNo = 1 | 2 | 3;
+export const TARGET_NOS: TargetNo[] = [1, 2, 3];
+export const targetLabel = (k: TargetNo) => `${TARGET_RR[k - 1]}:1`;
 
 /** Half the spread at this price. */
 const half = (price: number, p: StrategyParams) => (price * (p.spread ?? 0)) / 2;
@@ -69,6 +81,8 @@ export interface Setup {
   stop: number;
   target1: number;           // 1:1
   target2: number;           // 2:1
+  target3: number;           // 2.5:1
+  htfTrend: Trend;           // 1h trend when the break happened
 }
 
 export type TradeResult = 'open' | 'win' | 'loss';
@@ -82,13 +96,21 @@ export interface PaperTrade {
   stop: number;
   target1: number;
   target2: number;
+  target3: number;
   entryTime: number;
   entryCandleTime: number;   // open time of the 15m candle in which entry was reached
   result1: TradeResult;      // 1:1 outcome
   result2: TradeResult;      // 2:1 outcome
+  result3: TradeResult;      // 2.5:1 outcome
   closedTime1: number | null;
   closedTime2: number | null;
+  closedTime3: number | null;
+  htfTrend: Trend;           // 1h trend when the break happened
 }
+
+const tgt = (t: PaperTrade, k: TargetNo) => t[`target${k}` as 'target1'];
+const res = (t: PaperTrade, k: TargetNo) => t[`result${k}` as 'result1'];
+const isOpen = (t: PaperTrade) => TARGET_NOS.some(k => res(t, k) === 'open');
 
 export interface StrategyState {
   symbol: string;
@@ -97,6 +119,7 @@ export interface StrategyState {
   swingLows: SwingPoint[];
   brokenSwingTimes: number[]; // swings already broken (each breaks only once)
   trend: Trend;
+  htfTrend: Trend;            // 1h trend, built from the closed candles
   setup: Setup | null;        // waiting for entry
   openTrades: PaperTrade[];
   currentCandleTime: number | null; // open time of the candle being formed (live)
@@ -108,9 +131,9 @@ export type StrategyAction =
   | { kind: 'SETUP_READY'; setup: Setup }
   | { kind: 'SETUP_CANCELLED'; setup: Setup; reason: string; time: number }
   | { kind: 'ENTRY_REACHED'; setup: Setup; trade: PaperTrade; price: number; time: number }
-  | { kind: 'TRADE_RESULT'; trade: PaperTrade; target: 1 | 2; result: 'win' | 'loss'; price: number; time: number };
+  | { kind: 'TRADE_RESULT'; trade: PaperTrade; target: TargetNo; result: 'win' | 'loss'; price: number; time: number };
 
-const MAX_CANDLES = 500;
+const MAX_CANDLES = 600;
 const MAX_SWINGS = 20;
 
 export function createStrategyState(symbol: string): StrategyState {
@@ -121,6 +144,7 @@ export function createStrategyState(symbol: string): StrategyState {
     swingLows: [],
     brokenSwingTimes: [],
     trend: 'ranging',
+    htfTrend: 'ranging',
     setup: null,
     openTrades: [],
     currentCandleTime: null,
@@ -131,13 +155,18 @@ export function createStrategyState(symbol: string): StrategyState {
 
 export function computeLevels(
   direction: Direction, startPrice: number, extremePrice: number, p: StrategyParams
-): { entry: number; stop: number; target1: number; target2: number } {
+): { entry: number; stop: number; target1: number; target2: number; target3: number } {
   const range = Math.abs(extremePrice - startPrice);
   const s = direction === 'bullish' ? 1 : -1;
   const entry = extremePrice - s * range * p.entryRetrace;
   const stop = startPrice - s * range * p.stopBuffer;
   const risk = Math.abs(entry - stop);
-  return { entry, stop, target1: entry + s * risk, target2: entry + s * 2 * risk };
+  const [r1, r2, r3] = TARGET_RR;
+  return {
+    entry, stop,
+    target1: entry + s * r1 * risk, target2: entry + s * r2 * risk,
+    target3: entry + s * r3 * risk,
+  };
 }
 
 function applyLevels(setup: Setup, p: StrategyParams): void {
@@ -169,9 +198,12 @@ export function onPrice(
     if (bull ? fillPx <= su.entry : fillPx >= su.entry) {
       const trade: PaperTrade = {
         setupId: su.id, symbol: su.symbol, direction: su.direction,
-        entry: su.entry, stop: su.stop, target1: su.target1, target2: su.target2,
+        entry: su.entry, stop: su.stop,
+        target1: su.target1, target2: su.target2, target3: su.target3,
         entryTime: time, entryCandleTime: candleTime,
-        result1: 'open', result2: 'open', closedTime1: null, closedTime2: null,
+        result1: 'open', result2: 'open', result3: 'open',
+        closedTime1: null, closedTime2: null, closedTime3: null,
+        htfTrend: su.htfTrend,
       };
       state.openTrades.push(trade);
       state.setup = null;
@@ -187,27 +219,21 @@ export function onPrice(
     const px = exitPx(t.direction, price, p);
     const stopHit = bull ? px <= t.stop : px >= t.stop;
     if (stopHit) {
-      resolve(t, 1, 'loss', t.stop, time, actions);
-      resolve(t, 2, 'loss', t.stop, time, actions);
+      for (const k of TARGET_NOS) resolve(t, k, 'loss', t.stop, time, actions);
       continue;
     }
-    if (bull ? px >= t.target1 : px <= t.target1) resolve(t, 1, 'win', t.target1, time, actions);
-    if (bull ? px >= t.target2 : px <= t.target2) resolve(t, 2, 'win', t.target2, time, actions);
+    for (const k of TARGET_NOS) if (bull ? px >= tgt(t, k) : px <= tgt(t, k)) resolve(t, k, 'win', tgt(t, k), time, actions);
   }
-  state.openTrades = state.openTrades.filter(t => t.result1 === 'open' || t.result2 === 'open');
+  state.openTrades = state.openTrades.filter(isOpen);
 
   return actions;
 }
 
-function resolve(t: PaperTrade, target: 1 | 2, result: 'win' | 'loss', price: number, time: number, actions: StrategyAction[]) {
-  if (target === 1 && t.result1 === 'open') {
-    t.result1 = result; t.closedTime1 = time;
-    actions.push({ kind: 'TRADE_RESULT', trade: t, target: 1, result, price, time });
-  }
-  if (target === 2 && t.result2 === 'open') {
-    t.result2 = result; t.closedTime2 = time;
-    actions.push({ kind: 'TRADE_RESULT', trade: t, target: 2, result, price, time });
-  }
+function resolve(t: PaperTrade, target: TargetNo, result: 'win' | 'loss', price: number, time: number, actions: StrategyAction[]) {
+  if (res(t, target) !== 'open') return;
+  (t as any)[`result${target}`] = result;
+  (t as any)[`closedTime${target}`] = time;
+  actions.push({ kind: 'TRADE_RESULT', trade: t, target, result, price, time });
 }
 
 /**
@@ -223,14 +249,12 @@ export function resolveTradesOnCandle(state: StrategyState, c: Candle, p: Strate
     const lo = exitPx(t.direction, c.low, p), hi = exitPx(t.direction, c.high, p);
     const stopHit = bull ? lo <= t.stop : hi >= t.stop;
     if (stopHit) {
-      resolve(t, 1, 'loss', t.stop, c.time, actions);
-      resolve(t, 2, 'loss', t.stop, c.time, actions);
+      for (const k of TARGET_NOS) resolve(t, k, 'loss', t.stop, c.time, actions);
       continue;
     }
-    if (bull ? hi >= t.target1 : lo <= t.target1) resolve(t, 1, 'win', t.target1, c.time, actions);
-    if (bull ? hi >= t.target2 : lo <= t.target2) resolve(t, 2, 'win', t.target2, c.time, actions);
+    for (const k of TARGET_NOS) if (bull ? hi >= tgt(t, k) : lo <= tgt(t, k)) resolve(t, k, 'win', tgt(t, k), c.time, actions);
   }
-  state.openTrades = state.openTrades.filter(t => t.result1 === 'open' || t.result2 === 'open');
+  state.openTrades = state.openTrades.filter(isOpen);
   return actions;
 }
 
@@ -245,6 +269,9 @@ export function onCandleClose(state: StrategyState, c: Candle, p: StrategyParams
 
   // Paper trades not settled by ticks (e.g. a missed tick)
   actions.push(...resolveTradesOnCandle(state, c, p));
+
+  // 1h trend, from the closed candles (used to tag, and optionally filter, new setups)
+  state.htfTrend = computeHtfTrend(state.candles, p.swingSize);
 
   // 1) Waiting setup: keep the extreme in sync with the candle, then the cancel rule
   const su = state.setup;
@@ -318,6 +345,8 @@ function checkBreak(state: StrategyState, c: Candle, dir: Direction, p: Strategy
   } else if (!prevOpp) reason = `not enough swing history`;
   else if (bull ? !(startPrice > prevOpp.price) : !(startPrice < prevOpp.price)) {
     reason = `no ${bull ? 'higher low' : 'lower high'}: starting ${bull ? 'low' : 'high'} ${startPrice} vs previous swing ${bull ? 'low' : 'high'} ${prevOpp.price}`;
+  } else if (p.htfFilter && state.htfTrend !== dir) {
+    reason = `1h trend is ${state.htfTrend}, not ${dir}`;
   }
 
   const valid = reason === '';
@@ -343,7 +372,8 @@ function checkBreak(state: StrategyState, c: Candle, dir: Direction, p: Strategy
     startTime: start.time,
     extremePrice: bull ? c.high : c.low,
     extremeTime: c.time,
-    entry: 0, stop: 0, target1: 0, target2: 0,
+    entry: 0, stop: 0, target1: 0, target2: 0, target3: 0,
+    htfTrend: state.htfTrend,
   };
   applyLevels(setup, p);
   state.setup = setup;
@@ -361,6 +391,46 @@ function computeTrend(state: StrategyState): Trend {
   if (hh && hl) return 'bullish';
   if (ll && lh) return 'bearish';
   return 'ranging';
+}
+
+// ── 1h trend ──────────────────────────────────────────────────────────────
+
+const HOUR = 3_600_000;
+
+/** Group closed candles into complete 1h candles (an unfinished last hour is left out). */
+export function toHourly(candles: Candle[]): Candle[] {
+  const n = candles.length;
+  if (n < 2) return [];
+  const step = candles[n - 1].time - candles[n - 2].time; // candle length (5m or 15m)
+  const out: Candle[] = [];
+  for (const c of candles) {
+    const t = Math.floor(c.time / HOUR) * HOUR;
+    const h = out[out.length - 1];
+    if (h && h.time === t) {
+      h.high = Math.max(h.high, c.high); h.low = Math.min(h.low, c.low); h.close = c.close;
+    } else out.push({ ...c, time: t });
+  }
+  const last = out[out.length - 1];
+  if (last && candles[n - 1].time + step < last.time + HOUR) out.pop();
+  return out;
+}
+
+/** Same HH+HL / LL+LH rule as the 15m trend, on 1h candles and the same swing size. */
+export function computeHtfTrend(candles: Candle[], swingSize: number): Trend {
+  const hourly = toHourly(candles);
+  const highs: SwingPoint[] = [], lows: SwingPoint[] = [];
+  for (let i = swingSize; i < hourly.length - swingSize; i++) {
+    let isHigh = true, isLow = true;
+    for (let j = i - swingSize; j <= i + swingSize; j++) {
+      if (j === i) continue;
+      if (hourly[j].high >= hourly[i].high) isHigh = false;
+      if (hourly[j].low <= hourly[i].low) isLow = false;
+      if (!isHigh && !isLow) break;
+    }
+    if (isHigh) highs.push({ index: i, time: hourly[i].time, price: hourly[i].high, type: 'high' });
+    if (isLow) lows.push({ index: i, time: hourly[i].time, price: hourly[i].low, type: 'low' });
+  }
+  return computeTrend({ swingHighs: highs, swingLows: lows } as StrategyState);
 }
 
 // ── History / backtest: one closed candle with no tick data ───────────────

@@ -187,6 +187,7 @@ stateRoutes.get('/overview', (_req: Request, res: Response) => {
           ready: m.isReady(),
           candles: s.candles.length,
           trend: s.trend,
+          htfTrend: s.htfTrend,
           price: live.price,
           priceTime: live.time,
           lastCandleTime: last ? last.time : null,
@@ -194,10 +195,15 @@ stateRoutes.get('/overview', (_req: Request, res: Response) => {
           lastSwingLow: s.swingLows[s.swingLows.length - 1]?.price ?? null,
           setup: su ? {
             direction: su.direction, start: su.startPrice, extreme: su.extremePrice, entry: su.entry,
-            stop: su.stop, target1: su.target1, target2: su.target2, breakTime: su.breakTime, brokenSwing: su.brokenSwing.price,
+            stop: su.stop, target1: su.target1, target2: su.target2, target3: su.target3,
+            breakTime: su.breakTime, brokenSwing: su.brokenSwing.price, htfTrend: su.htfTrend,
           } : null,
           pullbackPct,
-          openTrades: s.openTrades.map(t => ({ direction: t.direction, entry: t.entry, stop: t.stop, target1: t.target1, target2: t.target2, result1: t.result1, result2: t.result2, entryTime: t.entryTime })),
+          openTrades: s.openTrades.map(t => ({
+            direction: t.direction, entry: t.entry, stop: t.stop, entryTime: t.entryTime, htfTrend: t.htfTrend,
+            target1: t.target1, target2: t.target2, target3: t.target3,
+            result1: t.result1, result2: t.result2, result3: t.result3,
+          })),
         });
       }
     }
@@ -211,17 +217,17 @@ stateRoutes.get('/overview', (_req: Request, res: Response) => {
       feed: getFeedStatus(),
       settings: {
         symbols: config.symbols, timeframe: config.timeframe, swingSize: config.pivotLength, entryRetracePct: config.entryRetracePct,
-        stopBufferPct: config.stopBufferPct, spreadPct: config.spreadPct,
+        stopBufferPct: config.stopBufferPct, spreadPct: config.spreadPct, htfFilter: config.htfFilter,
       },
       symbols,
       paper: {
         stats1: computeStats(closed(1), 1),
         stats2: computeStats(closed(2), 2),
         open: rows.filter(r => r.result1 === 'open' || r.result2 === 'open').length,
-        trades: rows.slice(0, 30),
+        trades: rows, // all saved paper trades: the dashboard builds its analytics from these
       },
-      activity: activityRepository.recent(60),
-      emails: emailRepository.getRecent(20),
+      activity: activityRepository.recent(200),
+      emails: emailRepository.getRecent(100),
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

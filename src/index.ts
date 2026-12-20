@@ -5,7 +5,7 @@ import { eventRepository } from './db/eventRepository';
 import { marketStateRepository } from './db/marketStateRepository';
 import { DerivClient } from './api/derivClient';
 import { CandleManager } from './engine/candleManager';
-import { StrategyAction, StrategyParams } from './engine/strategyEngine';
+import { StrategyAction, StrategyParams, targetLabel } from './engine/strategyEngine';
 import { setManagers, setStatusProvider } from './engine/pipelineState';
 import { activityRepository } from './db/activityRepository';
 import { AlertQueue } from './notification/alertQueue';
@@ -22,12 +22,13 @@ const params: StrategyParams = {
   entryRetrace: config.entryRetracePct / 100,
   stopBuffer: config.stopBufferPct / 100,
   spread: config.spreadPct / 100,
+  htfFilter: config.htfFilter,
 };
 
 console.log('============================================');
 console.log(`🚀 ${config.timeframe} Continuation Engine starting (alerts only)`);
 console.log(`Symbols: ${config.symbols.join(', ')}`);
-console.log(`Swing size: ${params.swingSize} candles each side | Entry: ${config.entryRetracePct}% pullback | Stop buffer: ${config.stopBufferPct}% of move | Spread: ${config.spreadPct}% of price`);
+console.log(`Swing size: ${params.swingSize} candles each side | Entry: ${config.entryRetracePct}% pullback | Stop buffer: ${config.stopBufferPct}% of move | Spread: ${config.spreadPct}% of price | 1h trend filter: ${config.htfFilter ? 'ON (setups against the 1h trend are skipped)' : 'off (tag only)'}`);
 console.log(`Database: ${config.dbPath}`);
 if (isOnRailway && !hasRailwayVolume && !process.env.DB_PATH) {
   console.warn('⚠️  No Railway volume attached: the database will be ERASED on every redeploy.');
@@ -57,6 +58,7 @@ function record(time: number, symbol: string, kind: Parameters<typeof activityRe
 
 function handleActions(symbol: string, actions: StrategyAction[]): void {
   const manager = managers.get(symbol)!;
+  const results = new Map<string, { a: Extract<StrategyAction, { kind: 'TRADE_RESULT' }>; labels: string[] }>();
   for (const a of actions) {
     switch (a.kind) {
       case 'SWING':
@@ -98,11 +100,21 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
 
       case 'TRADE_RESULT':
         if (!paperTradeRepository.exists(a.trade.setupId)) break; // never alerted: not a real paper trade
-        console.log(`[${symbol}] Paper result ${a.target === 1 ? '1:1' : '2:1'}: ${a.result.toUpperCase()} at ${fmt(a.price)}`);
+        console.log(`[${symbol}] Paper result ${targetLabel(a.target)}: ${a.result.toUpperCase()} at ${fmt(a.price)}`);
         paperTradeRepository.settle(a.trade.setupId, a.target, a.result, a.time);
-        record(a.time, symbol, a.result === 'win' ? 'win' : 'loss', a.trade.direction, a.price, `Paper ${side(a.trade.direction).toLowerCase()} ${a.target === 1 ? '1:1' : '2:1'}: ${a.result === 'win' ? 'target hit' : 'stopped out'} at ${fmt(a.price)}`);
+        {
+          // One activity line per trade/result/moment: a stop that closes several targets is one line.
+          const key = `${a.trade.setupId}|${a.result}|${a.time}`;
+          const g = results.get(key);
+          if (g) g.labels.push(targetLabel(a.target));
+          else results.set(key, { a, labels: [targetLabel(a.target)] });
+        }
         break;
     }
+  }
+  for (const { a, labels } of results.values()) {
+    record(a.time, symbol, a.result === 'win' ? 'win' : 'loss', a.trade.direction, a.price,
+      `Paper ${side(a.trade.direction).toLowerCase()} ${labels.join(', ')}: ${a.result === 'win' ? 'target hit' : 'stopped out'} at ${fmt(a.price)}`);
   }
 }
 
