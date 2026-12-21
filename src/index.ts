@@ -15,6 +15,8 @@ import { generateSetupCommentary } from './api/deepseekClient';
 import { startServer } from './server/app';
 import { paperTradeRepository } from './db/paperTradeRepository';
 import { positionSize, parseSymbolNumbers } from './utils/positionSize';
+import { journalRepository } from './db/journalRepository';
+import { checklistHints } from './engine/checklistHints';
 
 // Alerts only: nothing in this system places, modifies or closes trades.
 
@@ -103,9 +105,16 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         // Email 2 "Entry reached": sent straight away, no AI note (speed matters here)
         // If the "Get ready" email was never sent (setup found while the app was starting up), say so.
         const readySent = activityRepository.exists(symbol, 'ready', a.setup.breakTime + timeframeMs);
-        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe, config.getReadyEmails && !readySent, sizeFor(symbol, a.trade.entry, a.trade.stop)));
+        // What the app sees for each item on the trader's own checklist. Hints must never hold up an alert.
+        let hints: ReturnType<typeof checklistHints> = [];
+        try {
+          const st = manager.getState();
+          hints = checklistHints(st.candles, st.trend, a.setup, params.htfSwing ?? params.swingSize);
+        } catch (err: any) { console.error(`[${symbol}] Checklist hints failed: ${err.message}`); }
+        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe, config.getReadyEmails && !readySent, sizeFor(symbol, a.trade.entry, a.trade.stop), hints));
         notificationEngine.sendStructureAlertsNow();
         paperTradeRepository.insert(a.trade);
+        if (hints.length) journalRepository.saveHints(a.trade.setupId, hints);
         record(a.time, symbol, 'entry', a.trade.direction, a.price, `${side(a.trade.direction)} entry reached at ${fmt(a.price)}: stop ${fmt(a.trade.stop)}, targets ${fmt(a.trade.target1)} / ${fmt(a.trade.target2)}`);
         break;
 

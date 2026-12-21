@@ -1,4 +1,5 @@
 import { PaperTrade, Setup } from '../engine/strategyEngine';
+import { CHECKS, Hint } from '../engine/checklistHints';
 import { PositionSize, priceFmt, sizeLine, lotFmt } from '../utils/positionSize';
 
 export const ZONE_REMINDER = 'Check for a demand/supply zone near the entry before you trade.';
@@ -29,6 +30,8 @@ export interface StructureAlert {
   reachedTime?: number;   // 'entry' only
   noReadyEmail?: boolean; // 'entry' only: setup found at startup, so no "Get ready" email went out
   size?: PositionSize;    // lot size for the chosen $ risk, entry to stop
+  setupId?: string;       // 'entry' only: opens this signal in the journal
+  hints?: Hint[];         // 'entry' only: what the app sees for each checklist item
   rr: number;
 }
 
@@ -99,7 +102,7 @@ export function buildSetupAlert(setup: Setup, entryRetracePct: number, tf = '15m
 }
 
 /** Email 2: "Entry reached" — price is at the 70% level, final levels. */
-export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number, tf = '15m', noReadyEmail = false, size?: PositionSize): StructureAlert {
+export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, time: number, entryRetracePct: number, tf = '15m', noReadyEmail = false, size?: PositionSize, hints: Hint[] = []): StructureAlert {
   const w = words(trade.direction);
   const subject = `[2/2] Entry reached: ${trade.symbol} ${w.side.toLowerCase()} at ${f(trade.entry)} — stop ${f(trade.stop)}` + (size ? (size.belowMin ? ` — $${size.risk.toFixed(0)} risk not possible (min $${size.minRisk.toFixed(2)})` : ` — ${lotFmt(size)} lots`) : '');
 
@@ -115,11 +118,16 @@ export function buildEntryAlert(setup: Setup, trade: PaperTrade, price: number, 
     sizeText(size) +
     `1h trend: ${htfWords(trade.direction, trade.htfTrend)}\n\n` +
     `Move measured: ${f(setup.startPrice)} → ${f(setup.extremePrice)} (final). Break of ${f(setup.brokenSwing.price)} on the ${tf} candle that opened ${utc(setup.breakTime)}.\n\n` +
-    `${ZONE_REMINDER}\n\n` +
+    `Your checklist:\n` + CHECKS.map(c => {
+      const h = hints.find(x => x.id === c.id);
+      return `- ${c.label}${h ? ` (app: ${h.text})` : ''}\n`;
+    }).join('') + '\n' +
     `Alert only. Nothing has been ordered. Check the chart and decide yourself whether to place a ${w.order}.`;
 
   return {
     kind: 'entry',
+    setupId: trade.setupId,
+    hints,
     noReadyEmail,
     timeframe: tf,
     symbol: trade.symbol,

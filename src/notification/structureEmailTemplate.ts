@@ -1,5 +1,6 @@
 import { StructureAlert, ZONE_REMINDER } from './structureAlertBuilder';
-import { getTradingViewUrl } from '../utils/tradingViewUrl';
+import { derivChartUrl, mt5PageUrl, journalUrl } from '../utils/links';
+import { CHECKS } from '../engine/checklistHints';
 import { priceFmt, lotFmt } from '../utils/positionSize';
 
 // HTML for the two alert emails. Pure function (no settings, no sending) so it
@@ -30,6 +31,23 @@ function row(label: string, value: string, color = '#fff', big = false, last = f
   </tr>`;
 }
 
+function button(href: string, label: string, bg: string, color = '#fff', border = bg): string {
+  return `<a href="${href}" style="display:block;background:${bg};border:1px solid ${border};color:${color};text-align:center;text-decoration:none;padding:13px 10px;border-radius:8px;font-weight:bold;font-size:15px;margin-bottom:10px;">${label}</a>`;
+}
+
+/** The trader's own checks, with what the app sees beside each. Emails can't save ticks: that happens in the journal. */
+function checklist(alert: StructureAlert): string {
+  return `<div style="margin-top:18px;padding:14px;background:#111827;border:1px solid #1e2d45;border-radius:8px;">
+      <div style="font-size:14px;font-weight:bold;color:#fff;margin-bottom:6px;">Your checklist</div>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;color:#e2e8f0;">${CHECKS.map(c => {
+        const h = alert.hints?.find(x => x.id === c.id);
+        const word = !h || h.ok === null ? '' : h.ok ? '<span style="color:#10b981;font-weight:bold;">Yes.</span> ' : '<span style="color:#f59e0b;font-weight:bold;">No.</span> ';
+        return `<tr><td style="width:26px;padding:8px 0;vertical-align:top;font-size:17px;line-height:1.2;color:#94a3b8;">&#9744;</td>
+          <td style="padding:8px 0;">${c.label}${h ? `<div style="font-size:12px;color:#94a3b8;margin-top:2px;">App: ${word}${esc(h.text)}</div>` : ''}</td></tr>`;
+      }).join('')}</table>
+    </div>`;
+}
+
 export function renderStructureAlertHtml(alert: StructureAlert, commentary: string | null, dashboardUrl: string, sentAt = Date.now()): string {
   const bull = alert.direction === 'bullish';
   const isEntry = alert.kind === 'entry';
@@ -39,7 +57,7 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
   const tf = alert.timeframe || '15m';
 
   const banner = isEntry
-    ? { text: '2/2 · Entry reached', sub: `Second email for this setup · price is at the 70% level`, color: '#8b5cf6' }
+    ? { text: '2/2 · Entry reached', sub: `Price is at the 70% level`, color: '#8b5cf6' }
     : { text: '1/2 · Get ready', sub: `First email for this setup · ${tf} break confirmed · waiting for the 70% pullback`, color: '#3b82f6' };
 
   const rows = isEntry
@@ -95,8 +113,14 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
       ${rows.join('')}
     </table>
 
-    <div style="margin-top:18px;padding:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.4);border-radius:8px;font-size:14px;font-weight:bold;color:#fbbf24;">
+    ${isEntry ? checklist(alert) : `<div style="margin-top:18px;padding:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.4);border-radius:8px;font-size:14px;font-weight:bold;color:#fbbf24;">
       ${ZONE_REMINDER}
+    </div>`}
+
+    <div style="margin-top:18px;">
+      ${button(derivChartUrl(alert.symbol, tf).replace('&', '&amp;'), 'Open Deriv chart', '#3b82f6')}
+      ${button(mt5PageUrl(dashboardUrl), 'Open MT5', '#10b981', '#04130d')}
+      ${isEntry && alert.setupId ? button(journalUrl(dashboardUrl, alert.setupId), 'I took this trade', '#0a0e1a', '#e2e8f0', '#475569') : ''}
     </div>
 
     <div style="margin-top:12px;padding:12px;background:#111827;border-radius:8px;font-size:13px;color:#94a3b8;line-height:1.6;">
@@ -104,10 +128,6 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
     </div>
 
     ${commentaryHtml}
-
-    <div style="text-align:center;margin-top:20px;">
-      <a href="${getTradingViewUrl(alert.symbol)}" style="display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;padding:10px 22px;border-radius:6px;font-weight:bold;font-size:13px;">Open chart on TradingView →</a>
-    </div>
 
     <p style="font-size:11px;color:#64748b;text-align:center;margin-top:22px;">
       AI Trend Assistant · sent ${utc(sentAt)}<br>

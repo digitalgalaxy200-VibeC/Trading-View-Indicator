@@ -16,7 +16,8 @@ trade yourself.
    - **Get ready**: a break is confirmed. Shows the planned entry, stop and targets. Off by default (`GET_READY_EMAILS=on` to turn it back on).
    - **Entry reached**: price touched the 70% entry. Shows the final entry, stop and targets.
 
-   Both emails say: *"Check for a demand/supply zone near the entry before you trade."*
+   The entry email has the lot size, the trader's own four-point checklist with what the app sees beside each point
+   (hints only, nothing is blocked), and three buttons: **Open Deriv chart**, **Open MT5**, **I took this trade**.
    An optional one-sentence AI note (DeepSeek) is added to "Get ready".
 5. Every entry reached is saved as a paper trade and settled on live prices. The
    dashboard shows the results.
@@ -77,7 +78,9 @@ two are required:
 | `MIN_LOTS` | (built-in) | Smallest lot per symbol, e.g. `R_75:0.001,R_50:4`. If even the smallest lot risks more than `RISK_PER_TRADE`, emails and cards say **"$5 risk not possible"** and show the lowest risk you can take on that trade. Paper results are still recorded. Built-in values (from public tables, Oct 2026): R_10 0.5, R_25 0.5, R_50 4, R_75 0.01, R_100 1, 1HZ10V 0.5, 1HZ15V 0.2, 1HZ25V 0.005, 1HZ50V 0.005, 1HZ75V 0.05, 1HZ100V 1. **Check yours in MT5** (Market Watch → right-click → Specification) and set this if they differ. |
 | `EMAIL_FROM` | Resend test sender | Must be a domain verified in Resend |
 | `DEEPSEEK_API_KEY` | empty | Optional AI note; leave empty to skip |
-| `DASHBOARD_URL` | `http://localhost:3000` | Link used in emails |
+| `DASHBOARD_URL` | Railway's public address, else `http://localhost:3000` | Link used in emails, including the MT5 and journal buttons |
+| `JOURNAL_PASSWORD` | empty | Unlocks **My journal**. Empty = the journal stays locked. Changing it signs every device out |
+| `MT5_WEB_URL` | Deriv login page | Where "Open MT5 on the web" goes |
 | `DB_PATH` | see below | Database file |
 
 Never commit `.env`. It is in `.gitignore`.
@@ -98,6 +101,7 @@ One page, refreshed every 10 seconds (data from `/api/overview`):
 - **Summary**: setups waiting, paper trades open, paper result at 2:1, and emails sent today.
 - **One card per symbol**: trend, live price, and either the setup (entry, stop, 1:1 and 2:1, with a bar showing the pullback against the 70% entry), an open paper trade, or the swing levels it is waiting to break. Cards closest to entry come first.
 - **Paper results**: each target (1:1, 2:1, 2.5:1) is its own pretend account. The growth chart comes first. Pick **Compare** to see all three side by side with the best one marked, or pick one target to see every number for it. Set the starting balance ($20 / $50 / $200 or any amount) and the $ risk per trade, and filter by symbol, 1h trend and period. Each target shows balance and % growth, win rate, average per trade, total won or lost, most wins and losses in a row, biggest drop, and the capital needed for that risk. **Best pairs** ranks the symbols by profit. Long lists (paper trades, activity, emails, pairs) show 20 rows a page. A candle that hits both stop and target counts as a **loss**.
+- **My journal** (password needed): the trades you really took, separate from the paper trades. Mark each signal **I took this trade** or **Skipped it**, tick your checks, enter your risk, RR and how it ended, and the app works out the money (or type the real MT5 amount). Set your own starting balance, and add money made, lost, put in or taken out, with a reason. It also shows your win rate with and without each check.
 - **Activity**: every "Get ready", entry reached, cancellation and paper result, saved in the database.
 - **Emails**: newest first, 20 a page, with failed sends marked.
 - Optional browser notifications for new "Get ready" and "Entry reached" alerts.
@@ -135,6 +139,8 @@ src/
   engine/strategyEngine.ts the strategy rules (shared by live and backtest)
   engine/candleManager.ts  per-symbol state, history load and gap fill
   engine/paperStats.ts     win rate, average R, drawdown
+  engine/checklistHints.ts what the app sees for each checklist point (hints only)
+  engine/journalStats.ts   journal balance and win rates
   notification/            alert building, email template, sending
   db/                      SQLite tables and repositories
   server/                  dashboard API

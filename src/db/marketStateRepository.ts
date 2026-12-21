@@ -1,6 +1,6 @@
 import db from './connection';
 import { MarketState } from '../types';
-import { getTradingViewUrl } from '../utils/tradingViewUrl';
+import { derivChartUrl } from '../utils/links';
 
 export const marketStateRepository = {
   upsert(symbolId: number, trend: string, price: number, isChoch: boolean): void {
@@ -39,7 +39,7 @@ export const marketStateRepository = {
       ORDER BY s.ticker
     `).all() as any[]).map(row => ({
       ...row,
-      chartUrl: getTradingViewUrl(row.ticker),
+      chartUrl: derivChartUrl(row.ticker),
     }));
   },
 };

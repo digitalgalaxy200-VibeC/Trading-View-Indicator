@@ -165,6 +165,38 @@ CREATE TABLE IF NOT EXISTS paper_trades (
     closed_time2  INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_paper_entry ON paper_trades(entry_time);
+
+-- What the app saw for each checklist item when the entry was reached (hints only)
+CREATE TABLE IF NOT EXISTS signal_hints (
+    setup_id  TEXT PRIMARY KEY,
+    hints     TEXT NOT NULL
+);
+
+-- The trader's own journal: typed in by hand, separate from the paper trades
+CREATE TABLE IF NOT EXISTS journal_account (
+    id             INTEGER PRIMARY KEY CHECK (id = 1),
+    start_balance  REAL    NOT NULL
+);
+CREATE TABLE IF NOT EXISTS journal_money (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind    TEXT    NOT NULL CHECK (kind IN ('made','lost','deposit','withdrawal')),
+    amount  REAL    NOT NULL,
+    reason  TEXT    NOT NULL DEFAULT '',
+    time    INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS journal_trades (
+    setup_id    TEXT    PRIMARY KEY,
+    symbol      TEXT    NOT NULL,
+    direction   TEXT    NOT NULL,
+    decision    TEXT    NOT NULL CHECK (decision IN ('took','skipped')),
+    checks      TEXT    NOT NULL DEFAULT '[]',
+    risk        REAL    NOT NULL DEFAULT 0,
+    rr          REAL    NOT NULL DEFAULT 0,
+    outcome     TEXT    NOT NULL DEFAULT 'open' CHECK (outcome IN ('open','win','loss','even')),
+    amount      REAL,
+    note        TEXT    NOT NULL DEFAULT '',
+    updated_at  INTEGER NOT NULL
+);
 `;
 
 const DEFAULT_SYMBOLS: { ticker: string; label: string }[] = [

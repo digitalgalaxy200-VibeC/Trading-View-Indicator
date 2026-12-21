@@ -64,10 +64,9 @@ export function positionSize(symbol: string, entry: number, stop: number, risk: 
   return { risk, distance, lots, step, minLot, riskAtLots: lots * distance, rawLots, belowMin, minRisk: minLot * distance };
 }
 
-/** Same decimals as the dashboard: 2 for prices of 100 or more, 3 for 10 or more, else 4. */
+/** Written like the Deriv chart's price scale: commas and 4 decimals, e.g. 1,022,256.7297. */
 export function priceFmt(n: number): string {
-  const a = Math.abs(n), d = a >= 100 ? 2 : a >= 10 ? 3 : 4;
-  return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  return n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 }
 
 export const lotFmt = (p: PositionSize, n = p.lots) => n.toFixed(stepDp(p.step));

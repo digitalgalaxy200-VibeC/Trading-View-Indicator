@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0e1a">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<title>Open MT5</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0e1a; color: #e2e8f0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 32px 20px; }
+  main { max-width: 420px; margin: 0 auto; display: grid; gap: 14px; }
+  h1 { font-size: 22px; line-height: 1.25; }
+  p { color: #a5b4c8; font-size: 14px; }
+  a.b { display: block; padding: 14px; border-radius: 8px; text-align: center; font-weight: 650; text-decoration: none; border: 1px solid #1e2d45; background: #162033; color: #e2e8f0; }
+  a.b.main { background: #10b981; border-color: #10b981; color: #04130d; }
+  a.b:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+  a.back { color: #7fb0ff; font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Open MT5</h1>
+  <p id="how"></p>
+  <!-- If Android can't open the app from a link, Chrome shows its Play Store page, which has an Open button -->
+  <a class="b main" id="app" hidden href="intent://open#Intent;scheme=metatrader5;package=net.metaquotes.metatrader5;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dnet.metaquotes.metatrader5;end">Open the MT5 app</a>
+  <a class="b" id="web" href="https://home.deriv.com/dashboard/login?lang=en" rel="noopener">Open MT5 on the web</a>
+  <p>This only opens MT5. You place the trade yourself, using the entry, stop loss and lot size from your email.</p>
+  <a class="back" href="/">Back to the dashboard</a>
+</main>
+<script>
+  const android = /android/i.test(navigator.userAgent);
+  document.getElementById('app').hidden = !android;
+  if (!android) document.getElementById('web').classList.add('main');
+  document.getElementById('how').textContent = android
+    ? 'If the Play Store shows up instead, tap Open there.'
+    : 'On a computer, a web page can’t start the MT5 program. Open it from your taskbar, or use MT5 on the web through your Deriv login.';
+  fetch('/api/mt5').then(r => r.json()).then(d => { if (/^https:\/\//.test(d.webUrl)) document.getElementById('web').href = d.webUrl; }).catch(() => {});
+</script>
+</body>
+</html>

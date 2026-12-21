@@ -1,6 +1,6 @@
 import { config } from '../config/env';
 import { AlertWithDetails, StructureEvent, FibLevels, Candle } from '../types';
-import { getTradingViewUrl } from '../utils/tradingViewUrl';
+import { derivChartUrl } from '../utils/links';
 
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 
@@ -12,7 +12,7 @@ CRITICAL RULES:
 2. Analyze the specific numbers provided (breakout price, pivot level). Speak to momentum, displacement, and structural continuation.
 3. Be highly detailed and deeply analytical.
 4. Explicitly mention that this confirmation occurred on the "15-Minute Timeframe".
-5. ALWAYS include the provided TradingView chart links in your response so the user can click them.
+5. ALWAYS include the provided chart links in your response so the user can click them.
 6. NEVER recommend buying, selling, or entry points.
 7. Keep the summary under 250 words.
 8. End with: "The final trading decision belongs entirely to the user."`;
@@ -36,7 +36,7 @@ export class DeepSeekClient {
   static async summarizeBatch(alerts: AlertWithDetails[]): Promise<string> {
     const alertList = alerts.map(a =>
       `Market: ${a.ticker}\n` +
-      `Chart Link: ${getTradingViewUrl(a.ticker)}\n` +
+      `Chart Link: ${derivChartUrl(a.ticker)}\n` +
       `Event: ${a.direction === 'BULLISH' ? 'Bullish' : 'Bearish'} ${a.event_type}\n` +
       `Breakout Price: ${a.price}\n` +
       `Prior Pivot Level Broken: ${a.pivot_level}\n` +

@@ -102,7 +102,11 @@ export const config = {
 
   // ── Server ──
   port: optionalInt('PORT', 3000),
-  dashboardUrl: optionalEnv('DASHBOARD_URL', 'http://localhost:3000'),
+  dashboardUrl: optionalEnv('DASHBOARD_URL', process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : 'http://localhost:3000'),
+  /** Unlocks "My journal" on the dashboard. Blank = the journal stays locked. */
+  journalPassword: optionalEnv('JOURNAL_PASSWORD', ''),
+  /** Where "MT5 on the web" goes. Default: the Deriv login, from which MT5 opens in the browser. */
+  mt5WebUrl: optionalEnv('MT5_WEB_URL', 'https://home.deriv.com/dashboard/login?lang=en'),
 
   // ── Database ──
   dbPath: resolveDbPath(),

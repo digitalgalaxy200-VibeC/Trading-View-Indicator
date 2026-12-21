@@ -44,6 +44,10 @@ export const paperTradeRepository = {
     return !!db.prepare('SELECT 1 FROM paper_trades WHERE setup_id = ?').get(setupId);
   },
 
+  get(setupId: string): PaperTradeRow | undefined {
+    return db.prepare('SELECT * FROM paper_trades WHERE setup_id = ?').get(setupId) as PaperTradeRow | undefined;
+  },
+
   all(limit = 5000): PaperTradeRow[] {
     return db.prepare('SELECT * FROM paper_trades ORDER BY entry_time DESC LIMIT ?').all(limit) as PaperTradeRow[];
   },
