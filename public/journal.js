@@ -148,7 +148,7 @@
   box.addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target, err = f.querySelector('.j-err') || box.querySelector('#j-money .j-err'), num = v => v === '' ? null : +v;
-    if (f.id === 'j-login') return change(err, () => api('/login', 'POST', { password: $('j-pass').value }));
+    if (f.id === 'j-login') return change(err, async () => { await api('/login', 'POST', { password: $('j-pass').value }); document.dispatchEvent(new Event('journal-auth')); });
     if (f.id === 'j-start') return change(err, () => api('/start', 'PUT', { amount: +f.amount.value }));
     if (f.id === 'j-add') { if (await change(err, () => api('/money', 'POST', { kind: f.kind.value, amount: +f.amount.value, reason: f.reason.value }))) $('j-money').open = true; return; }
     if (f.classList.contains('j-form')) {
@@ -161,7 +161,7 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.jf) { filter = b.dataset.jf; openId = null; pages.journal = 0; return draw(); }
     if (b.dataset.del) { if (confirm('Remove this entry? This cannot be undone.')) change(null, () => api('/money/' + b.dataset.del, 'DELETE')).then(() => { $('j-money').open = true; }); return; }
-    if (b.id === 'j-out') return change(null, () => api('/logout', 'POST', {}));
+    if (b.id === 'j-out') return change(null, async () => { await api('/logout', 'POST', {}); document.dispatchEvent(new Event('journal-auth')); });
     const act = b.dataset.act, id = b.closest('li')?.dataset.id; if (!act) return;
     if (act === 'open') { openId = id; drawList(); }
     if (act === 'close') { openId = null; drawList(); }
@@ -172,6 +172,7 @@
   // "I took this trade" in the email opens that signal
   const want = new URLSearchParams(location.search).get('trade');
   if (want) { openId = want; filter = 'all'; setTab('journal'); history.replaceState(null, '', '/'); }
+  document.addEventListener('journal-auth', refresh); // signed in or out from the price alerts
   let jumped = !want;
   const jump = () => { if (jumped || !data) return; jumped = true; ([...box.querySelectorAll('li[data-id]')].find(li => li.dataset.id === want) || box).scrollIntoView({ block: 'start' }); };
   box.addEventListener('submit', () => { if (!jumped) setTimeout(jump, 800); });

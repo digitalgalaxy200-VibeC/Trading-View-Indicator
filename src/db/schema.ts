@@ -172,6 +172,21 @@ CREATE TABLE IF NOT EXISTS signal_hints (
     hints     TEXT NOT NULL
 );
 
+-- Prices the trader asked to be emailed about
+CREATE TABLE IF NOT EXISTS price_alerts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    symbol      TEXT    NOT NULL,
+    price       REAL    NOT NULL,
+    side        TEXT    NOT NULL CHECK (side IN ('up','down')),
+    note        TEXT    NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL,
+    hit_at      INTEGER,
+    hit_price   REAL,
+    email       TEXT    NOT NULL DEFAULT 'none' CHECK (email IN ('none','sent','failed')),
+    tries       INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_price_alerts ON price_alerts(symbol, hit_at);
+
 -- The trader's own journal: typed in by hand, separate from the paper trades
 CREATE TABLE IF NOT EXISTS journal_account (
     id             INTEGER PRIMARY KEY CHECK (id = 1),

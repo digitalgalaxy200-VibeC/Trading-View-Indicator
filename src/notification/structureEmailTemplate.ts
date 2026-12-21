@@ -21,17 +21,17 @@ function sizeRows(alert: StructureAlert): string[] {
     row('Smallest lot on this pair', `${lotFmt(p, p.minLot)} (check in MT5)`),
   ];
 }
-const utc = (t: number) => new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
-const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+export const utc = (t: number) => new Date(t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-function row(label: string, value: string, color = '#fff', big = false, last = false): string {
+export function row(label: string, value: string, color = '#fff', big = false, last = false): string {
   return `<tr${last ? '' : ' style="border-bottom:1px solid #1e2d45;"'}>
     <td style="padding:10px 4px;color:#94a3b8;">${label}</td>
     <td style="padding:10px 4px;text-align:right;font-weight:bold;color:${color};${big ? 'font-size:17px;' : ''}">${value}</td>
   </tr>`;
 }
 
-function button(href: string, label: string, bg: string, color = '#fff', border = bg): string {
+export function button(href: string, label: string, bg: string, color = '#fff', border = bg): string {
   return `<a href="${href}" style="display:block;background:${bg};border:1px solid ${border};color:${color};text-align:center;text-decoration:none;padding:13px 10px;border-radius:8px;font-weight:bold;font-size:15px;margin-bottom:10px;">${label}</a>`;
 }
 

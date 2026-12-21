@@ -5,6 +5,7 @@ import { paperTradeRepository } from '../../db/paperTradeRepository';
 import { CHECKS } from '../../engine/checklistHints';
 import { journalSummary, MoneyKind, Outcome, tradePnl } from '../../engine/journalStats';
 import { positionSize, parseSymbolNumbers } from '../../utils/positionSize';
+import { priceAlertRoutes } from './priceAlertRoutes';
 import { cookieHeader, LoginLimiter, makeToken, passwordOk, readCookie, tokenOk } from '../journalAuth';
 
 export const journalRoutes = Router();
@@ -32,6 +33,8 @@ journalRoutes.post('/logout', (req, res) => {
 
 // Everything below needs the password.
 journalRoutes.use((req: Request, res: Response, next: NextFunction) => signedIn(req) ? next() : bad(res, 'Sign in to your journal first.', 401));
+
+journalRoutes.use('/price-alerts', priceAlertRoutes);
 
 journalRoutes.get('/', (_req, res) => {
   const paper = paperTradeRepository.all();

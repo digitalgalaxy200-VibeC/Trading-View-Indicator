@@ -17,6 +17,10 @@ import { paperTradeRepository } from './db/paperTradeRepository';
 import { positionSize, parseSymbolNumbers } from './utils/positionSize';
 import { journalRepository } from './db/journalRepository';
 import { checklistHints } from './engine/checklistHints';
+import { PriceAlertWatcher } from './engine/priceAlertWatcher';
+import { sendPriceAlertEmail } from './notification/emailDispatcher';
+import { priceAlertSubject } from './notification/priceAlertEmail';
+import { emailRepository } from './db/emailRepository';
 
 // Alerts only: nothing in this system places, modifies or closes trades.
 
@@ -52,6 +56,17 @@ const managers = new Map<string, CandleManager>();
 for (const symbol of config.symbols) managers.set(symbol, new CandleManager(symbol, params));
 setManagers(managers);
 setStatusProvider(() => derivClient.getStatus());
+
+// The trader's own price alerts. Kept apart from the strategy, and an error here must never stop it.
+const priceAlerts = new PriceAlertWatcher(async a => {
+  const st = managers.get(a.symbol)?.getState();
+  const r = await sendPriceAlertEmail(a, { h1: st?.htfTrend, m15: st?.trend });
+  console.log(`[${a.symbol}] Price alert ${a.price}: email ${r.success ? 'sent' : 'failed'}`);
+  emailRepository.insert(1, priceAlertSubject(a), r.resendId || null, r.success ? 'sent' : 'failed');
+  return r.success;
+});
+const safely = (fn: () => void) => { try { fn(); } catch (e: any) { console.error('Price alerts:', e.message); } };
+setInterval(() => void priceAlerts.flush(), 60000);
 
 const fmt = (n: number) => n.toFixed(Math.abs(n) < 100 ? 4 : 2);
 const lotRules = { steps: parseSymbolNumbers(config.lotSteps), minLots: parseSymbolNumbers(config.minLots) };
@@ -161,6 +176,7 @@ derivClient.onHistory((symbol, timeframe, candles) => {
   const manager = managers.get(symbol);
   if (!manager) return;
   const { actions, silent } = manager.initializeHistory(candles);
+  safely(() => priceAlerts.onCandles(symbol, candles));
   if (!silent) return handleActions(symbol, actions);
   // Startup replay: no emails. Only settle saved paper trades whose stop/target was hit while offline.
   for (const a of actions) {
@@ -182,11 +198,13 @@ derivClient.onCandleClosed((symbol, timeframe, candle) => {
   if (timeframe !== config.timeframe) return;
   const manager = managers.get(symbol);
   if (manager) handleActions(symbol, manager.onCandleClosed(candle));
+  safely(() => priceAlerts.onCandles(symbol, [candle]));
 });
 
 derivClient.onTick((symbol, price, time, candleTime) => {
   const manager = managers.get(symbol);
   if (manager) handleActions(symbol, manager.onTick(price, time, candleTime));
+  safely(() => priceAlerts.onTick(symbol, price, time));
 });
 
 derivClient.connect();

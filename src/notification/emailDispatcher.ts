@@ -2,6 +2,8 @@ import { Resend } from 'resend';
 import { config } from '../config/env';
 import { AlertWithDetails } from '../types';
 import { derivChartUrl } from '../utils/links';
+import { PriceAlertRow } from '../db/priceAlertRepository';
+import { AlertTrends, priceAlertSubject, priceAlertText, renderPriceAlertHtml } from './priceAlertEmail';
 import { formatTimestamp } from '../utils/timeUtils';
 
 const resend = new Resend(config.resendApiKey);
@@ -187,6 +189,18 @@ export async function sendOpportunityEmail(opp: any, scoreText: string): Promise
     if (result.error) { console.error('Opportunity Email error:', result.error); return { success: false }; }
     return { success: true, resendId: result.data?.id as string };
   } catch (err: any) { console.error('Opportunity Email error:', err.message); return { success: false }; }
+}
+
+// ── The trader's own price alerts ──
+export async function sendPriceAlertEmail(a: PriceAlertRow, trends: AlertTrends): Promise<{ success: boolean; resendId?: string }> {
+  try {
+    const result = await resend.emails.send({
+      from: config.emailFrom, to: config.notificationEmail, subject: priceAlertSubject(a),
+      html: renderPriceAlertHtml(a, trends, config.dashboardUrl), text: priceAlertText(a, trends),
+    });
+    if (result.error) { console.error('Price alert email error:', result.error); return { success: false }; }
+    return { success: true, resendId: result.data?.id as string };
+  } catch (err: any) { console.error('Price alert email error:', err.message); return { success: false }; }
 }
 
 // ── Strategy alert emails: "Get ready" and "Entry reached" ──

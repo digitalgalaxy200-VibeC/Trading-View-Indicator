@@ -1,7 +1,7 @@
 // Lets the dashboard install as a phone app. Pages load fresh from the server when online;
 // the saved copy is only used when there is no connection. Live data (/api) is never saved.
-const CACHE = 'trend-alerts-v2';
-const SHELL = ['/', '/ai', '/journal.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'trend-alerts-v3';
+const SHELL = ['/', '/ai', '/journal.js', '/price-alerts.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
