@@ -172,6 +172,19 @@ CREATE TABLE IF NOT EXISTS signal_hints (
     hints     TEXT NOT NULL
 );
 
+-- 1 minute "look now" watches, started by each [2/2] Entry reached
+CREATE TABLE IF NOT EXISTS look_now (
+    setup_id     TEXT    PRIMARY KEY,
+    symbol       TEXT    NOT NULL,
+    direction    TEXT    NOT NULL,
+    entry        REAL    NOT NULL,
+    stop         REAL    NOT NULL,
+    tap_time     INTEGER NOT NULL,
+    status       TEXT    NOT NULL DEFAULT 'watching' CHECK (status IN ('watching','sent','email_failed','missed','stopped','expired')),
+    event_time   INTEGER,
+    event_price  REAL
+);
+
 -- Prices the trader asked to be emailed about
 CREATE TABLE IF NOT EXISTS price_alerts (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,

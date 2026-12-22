@@ -48,7 +48,7 @@ function checklist(alert: StructureAlert): string {
     </div>`;
 }
 
-export function renderStructureAlertHtml(alert: StructureAlert, commentary: string | null, dashboardUrl: string, sentAt = Date.now()): string {
+export function renderStructureAlertHtml(alert: StructureAlert, commentary: string | null, dashboardUrl: string, sentAt = Date.now(), lookNow = false): string {
   const bull = alert.direction === 'bullish';
   const isEntry = alert.kind === 'entry';
   const dirColor = bull ? '#10b981' : '#ef4444';
@@ -87,7 +87,8 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
       ];
 
   const note = isEntry
-    ? `These are the final levels. Nothing has been ordered: check the chart and decide yourself.`
+    ? `These are the final levels. Nothing has been ordered: check the chart and decide yourself.` +
+      (lookNow ? ` The app now watches the 1 minute chart: if it changes character ${bull ? 'up' : 'down'} before the stop, you'll get a <b>Look now</b> email.` : '')
     : `Planned levels move while price keeps making a new ${hl}. You'll get an <b>Entry reached</b> email with the final levels. ` +
       `Cancelled if a ${tf} candle closes ${bull ? 'below' : 'above'} ${f(alert.startPrice)} first, or a newer break replaces it.`;
 

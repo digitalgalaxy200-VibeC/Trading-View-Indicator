@@ -16,12 +16,27 @@ export class DerivClient {
   private status = { connected: false, lastMessageAt: null as number | null, lastError: null as string | null, connectedAt: null as number | null };
   private maxReconnectDelay = 30000;
 
+  // One-off requests (e.g. 1m history for the "look now" watcher), answered by req_id
+  private pending = new Map<number, { resolve: (c: Candle[]) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }>();
+  private nextReqId = 1;
+
   // Track current candle by `symbol_timeframe` key
   private currentCandles = new Map<string, Candle>();
 
   onHistory(cb: HistoryCallback): void { this.historyCb = cb; }
   onCandleClosed(cb: CandleCallback): void { this.candleCb = cb; }
   onTick(cb: TickCallback): void { this.tickCb = cb; }
+
+  /** One-off candle history, oldest first, the still-open candle LAST. Not subscribed. */
+  fetchCandles(symbol: string, granularitySec: number, count: number): Promise<Candle[]> {
+    return new Promise((resolve, reject) => {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return reject(new Error('Deriv not connected'));
+      const req_id = this.nextReqId++;
+      const timer = setTimeout(() => { this.pending.delete(req_id); reject(new Error('Deriv history timed out')); }, 20000);
+      this.pending.set(req_id, { resolve, reject, timer });
+      this.ws.send(JSON.stringify({ ticks_history: symbol, style: 'candles', granularity: granularitySec, count: Math.min(5000, Math.max(10, count)), end: 'latest', req_id }));
+    });
+  }
 
   /** Connection health for the dashboard. */
   getStatus() { return { ...this.status }; }
@@ -74,6 +89,14 @@ export class DerivClient {
   }
 
   private handleMessage(msg: any): void {
+    const p = msg.req_id !== undefined ? this.pending.get(msg.req_id) : undefined;
+    if (p) {
+      this.pending.delete(msg.req_id);
+      clearTimeout(p.timer);
+      if (msg.error) return p.reject(new Error(msg.error.message));
+      const sym = msg.echo_req.ticks_history;
+      return p.resolve((msg.candles || []).map((c: any) => ({ symbol: sym, timeframe: `${msg.echo_req.granularity}s`, time: c.epoch * 1000, open: +c.open, high: +c.high, low: +c.low, close: +c.close })));
+    }
     if (msg.error) {
       console.error(`Deriv API Error:`, msg.error.message);
       this.status.lastError = msg.error.message;

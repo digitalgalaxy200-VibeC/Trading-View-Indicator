@@ -1318,8 +1318,8 @@ let resizeT;
 window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(renderAnalytics, 150); });
 
 // ── Activity ──
-const ICON = { ready: ['ready', '!'], entry: ['entry', '→'], win: ['win', '✓'], loss: ['loss', '✕'], cancelled: ['', '–'] };
-const KIND_LABEL = { ready: 'Get ready', entry: 'Entry reached', win: 'Target hit', loss: 'Stopped out', cancelled: 'Cancelled' };
+const ICON = { ready: ['ready', '!'], entry: ['entry', '→'], look: ['ready', '1m'], win: ['win', '✓'], loss: ['loss', '✕'], cancelled: ['', '–'] };
+const KIND_LABEL = { ready: 'Get ready', entry: 'Entry reached', look: 'Look now (1 minute)', win: 'Target hit', loss: 'Stopped out', cancelled: 'Cancelled' };
 let filter = 'all';
 let lastData = null;
 
@@ -1568,7 +1568,7 @@ let lastSeenId = null;
 function notifyNew(activity) {
   const maxId = activity.reduce((m, a) => Math.max(m, a.id), 0);
   if (lastSeenId !== null && 'Notification' in window && Notification.permission === 'granted') {
-    activity.filter(a => a.id > lastSeenId && ((a.kind === 'ready' && lastData?.settings.getReadyEmails) || a.kind === 'entry')).reverse()
+    activity.filter(a => a.id > lastSeenId && ((a.kind === 'ready' && lastData?.settings.getReadyEmails) || a.kind === 'entry' || a.kind === 'look')).reverse()
       .forEach(a => new Notification(`${a.symbol}: ${KIND_LABEL[a.kind]}`, { body: a.text }));
   }
   lastSeenId = maxId;

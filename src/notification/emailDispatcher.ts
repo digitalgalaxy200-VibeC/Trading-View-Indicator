@@ -216,7 +216,7 @@ export async function sendStructureAlertEmail(
       from:    config.emailFrom,
       to:      config.notificationEmail,
       subject: alert.subject,
-      html:    renderStructureAlertHtml(alert, commentary, config.dashboardUrl),
+      html:    renderStructureAlertHtml(alert, commentary, config.dashboardUrl, Date.now(), alert.kind === 'entry' && config.lookNowEmails),
       text:    alert.message + (commentary ? `\n\nAI note: ${commentary}` : ''),
     });
 
@@ -230,4 +230,18 @@ export async function sendStructureAlertEmail(
     console.error(`${alert.kind} email error:`, err.message);
     return { success: false };
   }
+}
+
+// ── "Look now": the 1 minute chart changed character after a [2/2] ──
+import { LookNow, lookNowSubject, lookNowText, renderLookNowHtml } from './lookNowEmail';
+
+export async function sendLookNowEmail(l: LookNow): Promise<{ success: boolean; resendId?: string }> {
+  try {
+    const result = await resend.emails.send({
+      from: config.emailFrom, to: config.notificationEmail, subject: lookNowSubject(l),
+      html: renderLookNowHtml(l, config.dashboardUrl), text: lookNowText(l),
+    });
+    if (result.error) { console.error('Look now email error:', result.error); return { success: false }; }
+    return { success: true, resendId: result.data?.id as string };
+  } catch (err: any) { console.error('Look now email error:', err.message); return { success: false }; }
 }

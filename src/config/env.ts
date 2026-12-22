@@ -81,6 +81,8 @@ export const config = {
   htfSwing: optionalNumber('HTF_SWING', 0),
   /** 'on' = also email "[1/2] Get ready" when a setup starts. Default 'off': only "[2/2] Entry reached" is emailed. */
   getReadyEmails: optionalEnv('GET_READY_EMAILS', 'off').trim().toLowerCase() === 'on',
+  /** 'on' (default) = after each [2/2], watch the 1 minute chart and email "Look now" when it changes character. */
+  lookNowEmails: optionalEnv('LOOK_NOW_EMAILS', 'on').trim().toLowerCase() !== 'off',
   /** $ risked per trade; the emails and dashboard show the lot size for it (entry to stop). */
   riskPerTrade: optionalNumber('RISK_PER_TRADE', 5),
   /** Lot step per symbol, e.g. "R_75:0.001,R_10:0.01". Unlisted symbols use the built-in table. Check yours in MT5. */

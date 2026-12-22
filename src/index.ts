@@ -21,6 +21,9 @@ import { PriceAlertWatcher } from './engine/priceAlertWatcher';
 import { sendPriceAlertEmail } from './notification/emailDispatcher';
 import { priceAlertSubject } from './notification/priceAlertEmail';
 import { emailRepository } from './db/emailRepository';
+import { LookNowManager } from './engine/lookNowManager';
+import { sendLookNowEmail } from './notification/emailDispatcher';
+import { lookNowSubject, LookNow } from './notification/lookNowEmail';
 
 // Alerts only: nothing in this system places, modifies or closes trades.
 
@@ -69,6 +72,28 @@ const safely = (fn: () => void) => { try { fn(); } catch (e: any) { console.erro
 setInterval(() => void priceAlerts.flush(), 60000);
 
 const fmt = (n: number) => n.toFixed(Math.abs(n) < 100 ? 4 : 2);
+
+// 1 minute "look now": after each [2/2], watch the 1m chart for a change of character in the
+// same direction and email once. A prompt to look, not a trade signal. Errors never stop the strategy.
+const lookNow = new LookNowManager({
+  spread: params.spread ?? 0,
+  fetch1m: (symbol, count) => derivClient.fetchCandles(symbol, 60, count)
+    .then(cs => cs.map(c => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))),
+  onChoch: async (w, ev) => {
+    const l: LookNow = { w, time: ev.time, price: ev.close, brokenSwing: ev.brokenSwing, extreme: ev.extreme, size: sizeFor(w.symbol, ev.close, w.stop) };
+    let r: { success: boolean; resendId?: string } = { success: false };
+    for (let i = 0; i < 3 && !r.success; i++) {
+      if (i) await new Promise(res => setTimeout(res, 20000));
+      r = await sendLookNowEmail(l);
+    }
+    console.log(`[${w.symbol}] LOOK NOW ${w.direction}: 1m changed character at ${fmt(ev.close)} (email ${r.success ? 'sent' : 'failed'})`);
+    emailRepository.insert(1, lookNowSubject(l), r.resendId || null, r.success ? 'sent' : 'failed');
+    record(ev.time + 60000, w.symbol, 'look', w.direction, ev.close, `${side(w.direction)}: 1 minute changed character at ${fmt(ev.close)}. Look now (stop stays ${fmt(w.stop)})`);
+    return r.success;
+  },
+  onEnd: (w, ev, status) => console.log(`[${w.symbol}] Look now watch ended: ${status === 'stopped' ? '15m stop hit before any 1m change of character' : status === 'missed' ? 'changed character while the app was offline (no email)' : 'no change of character within 24h'}`),
+});
+const safeLook = (fn: () => void) => { try { fn(); } catch (e: any) { console.error('Look now:', e.message); } };
 const lotRules = { steps: parseSymbolNumbers(config.lotSteps), minLots: parseSymbolNumbers(config.minLots) };
 const sizeFor = (symbol: string, entry: number, stop: number) => positionSize(symbol, entry, stop, config.riskPerTrade, lotRules);
 const side = (d: string) => (d === 'bullish' ? 'Buy' : 'Sell');
@@ -130,6 +155,10 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
         notificationEngine.sendStructureAlertsNow();
         paperTradeRepository.insert(a.trade);
         if (hints.length) journalRepository.saveHints(a.trade.setupId, hints);
+        if (config.lookNowEmails) safeLook(() => {
+          lookNow.start({ setupId: a.trade.setupId, symbol, direction: a.trade.direction, entry: a.trade.entry, stop: a.trade.stop, tapTime: a.time })
+            .catch(e => console.error('Look now:', e.message));
+        });
         record(a.time, symbol, 'entry', a.trade.direction, a.price, `${side(a.trade.direction)} entry reached at ${fmt(a.price)}: stop ${fmt(a.trade.stop)}, targets ${fmt(a.trade.target1)} / ${fmt(a.trade.target2)}`);
         break;
 
@@ -205,7 +234,10 @@ derivClient.onTick((symbol, price, time, candleTime) => {
   const manager = managers.get(symbol);
   if (manager) handleActions(symbol, manager.onTick(price, time, candleTime));
   safely(() => priceAlerts.onTick(symbol, price, time));
+  safeLook(() => lookNow.onTick(symbol, price, time));
 });
 
 derivClient.connect();
 startServer();
+// Watches that were running before a restart (needs the Deriv connection; retries if not ready yet).
+if (config.lookNowEmails) setTimeout(() => safeLook(() => lookNow.resume()), 10000);

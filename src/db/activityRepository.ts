@@ -1,7 +1,7 @@
 import db from './connection';
 
 /** What happened, per symbol, for the dashboard timeline. Kept across restarts. */
-export type ActivityKind = 'ready' | 'entry' | 'cancelled' | 'win' | 'loss';
+export type ActivityKind = 'ready' | 'entry' | 'look' | 'cancelled' | 'win' | 'loss';
 
 export interface ActivityRow {
   id: number;
