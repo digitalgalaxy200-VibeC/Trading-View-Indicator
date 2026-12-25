@@ -24,6 +24,8 @@ import { emailRepository } from './db/emailRepository';
 import { LookNowManager } from './engine/lookNowManager';
 import { sendLookNowEmail } from './notification/emailDispatcher';
 import { lookNowSubject, LookNow } from './notification/lookNowEmail';
+import { sendPush } from './notification/pushSender';
+import { derivChartUrl } from './utils/links';
 
 // Alerts only: nothing in this system places, modifies or closes trades.
 
@@ -63,6 +65,7 @@ setStatusProvider(() => derivClient.getStatus());
 // The trader's own price alerts. Kept apart from the strategy, and an error here must never stop it.
 const priceAlerts = new PriceAlertWatcher(async a => {
   const st = managers.get(a.symbol)?.getState();
+  void sendPush({ title: priceAlertSubject(a), body: a.note ? `Your note: ${a.note}` : 'A price you chose, not a trade idea from the app.', url: '/?alerts=1', tag: `pa-${a.id}` });
   const r = await sendPriceAlertEmail(a, { h1: st?.htfTrend, m15: st?.trend });
   console.log(`[${a.symbol}] Price alert ${a.price}: email ${r.success ? 'sent' : 'failed'}`);
   emailRepository.insert(1, priceAlertSubject(a), r.resendId || null, r.success ? 'sent' : 'failed');
@@ -80,7 +83,8 @@ const lookNow = new LookNowManager({
   fetch1m: (symbol, count) => derivClient.fetchCandles(symbol, 60, count)
     .then(cs => cs.map(c => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close }))),
   onChoch: async (w, ev) => {
-    const l: LookNow = { w, time: ev.time, price: ev.close, brokenSwing: ev.brokenSwing, extreme: ev.extreme, size: sizeFor(w.symbol, ev.close, w.stop) };
+    const l: LookNow = { w, time: ev.time, price: ev.close, brokenSwing: ev.brokenSwing, extreme: ev.extreme, size: sizeFor(w.symbol, ev.close, w.stop), h1Agrees: config.htfFilter };
+    void sendPush({ title: `[3/3] ${side(w.direction)} ${w.symbol}: 1 minute confirmation`, body: `1 minute changed character at ${fmt(ev.close)}. 70% entry ${fmt(w.entry)}, stop ${fmt(w.stop)}. Find your 1 minute order block.`, url: derivChartUrl(w.symbol, '1m'), tag: `${w.setupId}-look` });
     let r: { success: boolean; resendId?: string } = { success: false };
     for (let i = 0; i < 3 && !r.success; i++) {
       if (i) await new Promise(res => setTimeout(res, 20000));
@@ -88,7 +92,7 @@ const lookNow = new LookNowManager({
     }
     console.log(`[${w.symbol}] LOOK NOW ${w.direction}: 1m changed character at ${fmt(ev.close)} (email ${r.success ? 'sent' : 'failed'})`);
     emailRepository.insert(1, lookNowSubject(l), r.resendId || null, r.success ? 'sent' : 'failed');
-    record(ev.time + 60000, w.symbol, 'look', w.direction, ev.close, `${side(w.direction)}: 1 minute changed character at ${fmt(ev.close)}. Look now (stop stays ${fmt(w.stop)})`);
+    record(ev.time + 60000, w.symbol, 'look', w.direction, ev.close, `[3/3] ${side(w.direction)}: 1 minute changed character at ${fmt(ev.close)} (70% entry ${fmt(w.entry)}, stop ${fmt(w.stop)})`);
     return r.success;
   },
   onEnd: (w, ev, status) => console.log(`[${w.symbol}] Look now watch ended: ${status === 'stopped' ? '15m stop hit before any 1m change of character' : status === 'missed' ? 'changed character while the app was offline (no email)' : 'no change of character within 24h'}`),
@@ -151,12 +155,14 @@ function handleActions(symbol: string, actions: StrategyAction[]): void {
           const st = manager.getState();
           hints = checklistHints(st.candles, st.trend, a.setup, params.htfSwing ?? params.swingSize);
         } catch (err: any) { console.error(`[${symbol}] Checklist hints failed: ${err.message}`); }
-        alertQueue.pushStructureAlert(buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe, config.getReadyEmails && !readySent, sizeFor(symbol, a.trade.entry, a.trade.stop), hints));
+        const entryAlert = buildEntryAlert(a.setup, a.trade, a.price, a.time, config.entryRetracePct, config.timeframe, config.getReadyEmails && !readySent, sizeFor(symbol, a.trade.entry, a.trade.stop), hints);
+        alertQueue.pushStructureAlert(entryAlert);
         notificationEngine.sendStructureAlertsNow();
+        void sendPush({ title: `[2/2] ${side(a.trade.direction)} ${symbol}: entry reached`, body: `Entry ${fmt(a.trade.entry)} · stop ${fmt(a.trade.stop)}. Check the 1h and your 4 checks.${config.lookNowEmails ? ' Watching the 1 minute now.' : ''}`, url: `/?trade=${encodeURIComponent(a.trade.setupId)}`, tag: a.trade.setupId });
         paperTradeRepository.insert(a.trade);
         if (hints.length) journalRepository.saveHints(a.trade.setupId, hints);
         if (config.lookNowEmails) safeLook(() => {
-          lookNow.start({ setupId: a.trade.setupId, symbol, direction: a.trade.direction, entry: a.trade.entry, stop: a.trade.stop, tapTime: a.time })
+          lookNow.start({ setupId: a.trade.setupId, symbol, direction: a.trade.direction, entry: a.trade.entry, stop: a.trade.stop, tapTime: a.time, alert: entryAlert })
             .catch(e => console.error('Look now:', e.message));
         });
         record(a.time, symbol, 'entry', a.trade.direction, a.price, `${side(a.trade.direction)} entry reached at ${fmt(a.price)}: stop ${fmt(a.trade.stop)}, targets ${fmt(a.trade.target1)} / ${fmt(a.trade.target2)}`);

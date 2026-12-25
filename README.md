@@ -16,6 +16,7 @@ trade yourself.
    - **Get ready**: a break is confirmed. Shows the planned entry, stop and targets. Off by default (`GET_READY_EMAILS=on` to turn it back on).
    - **Entry reached**: price touched the 70% entry. Shows the final entry, stop and targets.
    - **Look now** (third email): after Entry reached, the app watches the 1 minute chart. When a 1m candle closes through the last 1m swing in the trade direction (a change of character) before the 15m stop, it emails once with the 1m close, the original 15m stop, targets 1:1 to 5:1 and the lot size. A 12-month backtest found no edge in entering mechanically here, so it is a prompt to look, not a signal. `LOOK_NOW_EMAILS=off` turns it off.
+   - **Phone alerts**: the same [2/2], Look now and price alerts also arrive as push notifications on any device where you tapped **Turn on alerts on this device** (dashboard → Phone alerts, behind the journal password). Works with the app closed on Android Chrome; on a computer while the browser runs. Push keys are made on first start and kept in the database, so there is nothing to set.
 
    The entry email has the lot size, the trader's own four-point checklist with what the app sees beside each point
    (hints only, nothing is blocked), and three buttons: **Open Deriv chart**, **Open MT5**, **I took this trade**.

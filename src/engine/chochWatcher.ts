@@ -31,6 +31,7 @@ export interface LookWatch {
   entry: number;     // the 15m 70% entry
   stop: number;      // the original 15m stop
   tapTime: number;   // when the 70% level was touched (ms)
+  alert?: unknown;   // the [2/2] email's content, repeated in the [3/3] (opaque here)
 }
 
 export type LookEvent =

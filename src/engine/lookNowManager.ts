@@ -65,7 +65,7 @@ export class LookNowManager {
   /** After a restart: pick up watches that were still running. */
   resume(): void {
     for (const r of lookNowRepository.watching()) {
-      const w: LookWatch = { setupId: r.setup_id, symbol: r.symbol, direction: r.direction as LookWatch['direction'], entry: r.entry, stop: r.stop, tapTime: r.tap_time };
+      const w: LookWatch = { setupId: r.setup_id, symbol: r.symbol, direction: r.direction as LookWatch['direction'], entry: r.entry, stop: r.stop, tapTime: r.tap_time, alert: r.alert ? JSON.parse(r.alert) : undefined };
       if (this.now() - r.tap_time > LOOK_MAX_MS) { lookNowRepository.finish(r.setup_id, 'expired', null, null); continue; }
       void this.start(w);
     }

@@ -48,7 +48,8 @@ function checklist(alert: StructureAlert): string {
     </div>`;
 }
 
-export function renderStructureAlertHtml(alert: StructureAlert, commentary: string | null, dashboardUrl: string, sentAt = Date.now(), lookNow = false): string {
+/** addOn: the 1 minute section. When given, this becomes the "[3/3]" email: everything from [2/2], then the add-on. */
+export function renderStructureAlertHtml(alert: StructureAlert, commentary: string | null, dashboardUrl: string, sentAt = Date.now(), lookNow = false, addOn?: string): string {
   const bull = alert.direction === 'bullish';
   const isEntry = alert.kind === 'entry';
   const dirColor = bull ? '#10b981' : '#ef4444';
@@ -56,7 +57,9 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
   const hl = bull ? 'high' : 'low';
   const tf = alert.timeframe || '15m';
 
-  const banner = isEntry
+  const banner = addOn
+    ? { text: '3/3 · 1 minute confirmation', sub: 'The 15 minute trade from [2/2] first, then the 1 minute confirmation underneath', color: '#0d9488' }
+    : isEntry
     ? { text: '2/2 · Entry reached', sub: `Price is at the 70% level`, color: '#8b5cf6' }
     : { text: '1/2 · Get ready', sub: `First email for this setup · ${tf} break confirmed · waiting for the 70% pullback`, color: '#3b82f6' };
 
@@ -88,7 +91,7 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
 
   const note = isEntry
     ? `These are the final levels. Nothing has been ordered: check the chart and decide yourself.` +
-      (lookNow ? ` The app now watches the 1 minute chart: if it changes character ${bull ? 'up' : 'down'} before the stop, you'll get a <b>Look now</b> email.` : '')
+      (lookNow && !addOn ? ` The app now watches the 1 minute chart: if it changes character ${bull ? 'up' : 'down'} before the stop, you'll get a <b>[3/3] 1 minute confirmation</b> email.` : '')
     : `Planned levels move while price keeps making a new ${hl}. You'll get an <b>Entry reached</b> email with the final levels. ` +
       `Cancelled if a ${tf} candle closes ${bull ? 'below' : 'above'} ${f(alert.startPrice)} first, or a newer break replaces it.`;
 
@@ -118,8 +121,10 @@ export function renderStructureAlertHtml(alert: StructureAlert, commentary: stri
       ${ZONE_REMINDER}
     </div>`}
 
+    ${addOn ?? ''}
+
     <div style="margin-top:18px;">
-      ${button(derivChartUrl(alert.symbol, tf).replace('&', '&amp;'), 'Open Deriv chart', '#3b82f6')}
+      ${button(derivChartUrl(alert.symbol, tf).replace('&', '&amp;'), addOn ? `Open Deriv chart (${tf === '15m' ? '15 minute' : tf})` : 'Open Deriv chart', '#3b82f6')}
       ${button(mt5PageUrl(dashboardUrl), 'Open MT5', '#10b981', '#04130d')}
       ${isEntry && alert.setupId ? button(journalUrl(dashboardUrl, alert.setupId), 'I took this trade', '#0a0e1a', '#e2e8f0', '#475569') : ''}
     </div>

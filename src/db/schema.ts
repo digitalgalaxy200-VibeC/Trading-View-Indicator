@@ -172,6 +172,21 @@ CREATE TABLE IF NOT EXISTS signal_hints (
     hints     TEXT NOT NULL
 );
 
+-- Phone / browser push alerts. Keys are made once on first start and kept here (no setting needed).
+CREATE TABLE IF NOT EXISTS push_keys (
+    id           INTEGER PRIMARY KEY CHECK (id = 1),
+    public_key   TEXT    NOT NULL,
+    private_key  TEXT    NOT NULL
+);
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+    endpoint     TEXT    PRIMARY KEY,
+    keys         TEXT    NOT NULL,
+    label        TEXT    NOT NULL DEFAULT '',
+    created_at   INTEGER NOT NULL,
+    last_ok      INTEGER,
+    fails        INTEGER NOT NULL DEFAULT 0
+);
+
 -- 1 minute "look now" watches, started by each [2/2] Entry reached
 CREATE TABLE IF NOT EXISTS look_now (
     setup_id     TEXT    PRIMARY KEY,
@@ -252,6 +267,10 @@ export function initializeDatabase(): void {
     ['target3', 'REAL'], ['result3', 'TEXT'],
     ['closed_time3', 'INTEGER'], ['htf_trend', 'TEXT'],
   ]) if (!cols.has(name)) db.exec(`ALTER TABLE paper_trades ADD COLUMN ${name} ${type}`);
+
+  // Look now: the [2/2] email's content, so the [3/3] can repeat it (added later; older rows keep NULL)
+  const lookCols = new Set((db.prepare('PRAGMA table_info(look_now)').all() as { name: string }[]).map(c => c.name));
+  if (!lookCols.has('alert')) db.exec('ALTER TABLE look_now ADD COLUMN alert TEXT');
 
   // Seed symbols
   const insertSymbol = db.prepare(
